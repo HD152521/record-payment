@@ -54,11 +54,20 @@ try {
 
   // 1-1) 움직임을 켠 사람: 금액은 0에서 올라가 같은 값에서 멈추고, 곧 나갈 돈 목록은 차례로 나타난다
   await dash.emulateMedia({ reducedMotion: 'no-preference' });
+  // 600ms 움직임을 폴링으로 잡으면 느린 실행에서 놓친다 → 화면 스크립트보다 먼저 보인 값을 모두 적어 둔다
+  await dash.addInitScript(() => {
+    window.__totals = [];
+    document.addEventListener('DOMContentLoaded', () => {
+      const node = document.querySelector('#monthly-total');
+      if (!node) return;
+      new MutationObserver(() => window.__totals.push(node.textContent)).observe(node, { childList: true, characterData: true, subtree: true });
+    });
+  });
   await dash.reload();
-  // 0원과 끝값 사이의 값이 한 번은 보여야 카운트업이다
-  await dash.waitForFunction(() => /^[1-9][\d,]*원$/.test(document.querySelector('#monthly-total').textContent)
-    && document.querySelector('#monthly-total').textContent !== '13,500원');
   await dash.waitForFunction(() => document.querySelector('#monthly-total').textContent === '13,500원');
+  // 0원과 끝값 사이의 값이 한 번은 보여야 카운트업이다
+  const seen = await dash.evaluate(() => window.__totals);
+  assert.ok(seen.some((t) => /^[1-9][\d,]*원$/.test(t) && t !== '13,500원'), `카운트업 중간 값이 보여야 한다: ${seen.slice(0, 5).join(' | ')}`);
   await dash.waitForSelector('#upcoming-list li.stagger-in');
   await dash.emulateMedia({ reducedMotion: 'reduce' });
 
