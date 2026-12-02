@@ -24,6 +24,8 @@ const PAGES = {
 
 const html = (body) => `<!doctype html><html lang="ko"><meta charset="utf-8"><body>${body}</body></html>`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// 감지 스크립트는 document_idle에 붙는다. 새 창을 열자마자 누르면 클릭이 감지 전에 지나가므로 붙을 틈을 준다.
+const settle = async (page) => { await page.waitForLoadState('load'); await wait(500); };
 
 const context = await chromium.launchPersistentContext('', {
   reducedMotion: 'reduce', // 금액 카운트업이 끝나기 전 글자를 읽지 않게
@@ -41,11 +43,22 @@ await context.route('https://*/**', (route) => {
 const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
 const extId = worker.url().split('/')[2];
 const records = () => worker.evaluate(async () => (await chrome.storage.local.get('records')).records || []);
+/** 기록 저장은 background에서 비동기로 끝난다 → 고정 대기 대신 조건이 맞을 때까지 기다린다 */
+async function recordsWhen(ok, ms = 5000) {
+  const until = Date.now() + ms;
+  let list = await records();
+  while (!ok(list) && Date.now() < until) {
+    await wait(100);
+    list = await records();
+  }
+  return list;
+}
 
 try {
   // 1) 구독: 카드 입력 후 구독 버튼
   const saas = await context.newPage();
   await saas.goto('https://saas.example/checkout');
+  await settle(saas);
   await saas.fill('input[name=cardnumber]', '4242 4242 4242 4242');
   await saas.locator('input').blur();
   await wait(700);
@@ -55,35 +68,39 @@ try {
   // 2) 일회성: 쇼핑몰에서 결제하기 → 토스 팝업에서 다음
   const shop = await context.newPage();
   await shop.goto('https://shop.example/order');
+  await settle(shop);
   const [popup] = await Promise.all([shop.waitForEvent('popup'), shop.click('button')]);
-  await popup.waitForLoadState();
+  await settle(popup);
   await popup.click('button');
   await wait(700);
 
   // 3) 결제와 무관한 페이지의 "확인" 버튼은 기록되면 안 된다
   const blog = await context.newPage();
   await blog.goto('https://blog.example/post');
+  await settle(blog);
   await blog.click('button');
   await wait(700);
 
   // 4) 영상 사이트의 "구독" 버튼은 결제가 아니다
   const video = await context.newPage();
   await video.goto('https://video.example/watch');
+  await settle(video);
   await video.click('button');
   await wait(700);
 
   // 5) 다른 사이트에서 새 탭으로 연 결제 페이지는 그 페이지 사이트로 기록돼야 한다
   const portal = await context.newPage();
   await portal.goto('https://portal.example/');
+  await settle(portal);
   const [news] = await Promise.all([context.waitForEvent('page'), portal.click('a')]);
-  await news.waitForLoadState();
+  await settle(news);
   await news.fill('input[name=cardnumber]', '5555555555554444');
   await news.locator('input').blur();
   await wait(700);
   await news.click('button');
   await wait(700);
 
-  const list = await records();
+  const list = await recordsWhen((l) => l.length >= 3 && l.some((r) => r.site === 'shop.example' && r.pg));
   console.log(JSON.stringify(list.map(({ site, kind, cycle, amount, currency, card, pg, evidence }) => ({ site, kind, cycle, amount, currency, card, pg, evidence })), null, 2));
 
   assert.equal(list.length, 3, '기록은 3개여야 한다 (블로그·영상 구독 제외)');
@@ -128,18 +145,36 @@ try {
   await dash.setViewportSize({ width: 375, height: 800 });
   await dash.screenshot({ path: path.join(SHOT_DIR, 'dashboard-mobile.png'), fullPage: true });
 
+  // 오늘 시작한 월 구독은 31일 달엔 다음 결제가 31일 뒤라 팝업의 "30일 안" 목록이 빈다 → 날짜와 무관하게 곧 나갈 기록 하나를 둔다
+  await worker.evaluate(async () => {
+    const { records: all = [] } = await chrome.storage.local.get('records');
+    const base = all.find((r) => r.site === 'saas.example');
+    const soon = { ...base, id: 'e2e-soon', site: 'soon.example', startedAt: Date.now() - 20 * 86400000, updatedAt: Date.now() };
+    await chrome.storage.local.set({ records: [...all, soon] });
+  });
   const pop = await context.newPage();
   await pop.setViewportSize({ width: 360, height: 420 });
   await pop.goto(`chrome-extension://${extId}/src/popup.html`);
-  await pop.waitForSelector('#upcoming li');
+  await pop.waitForSelector('#upcoming li:not(.empty)');
   await pop.screenshot({ path: path.join(SHOT_DIR, 'popup.png') });
 
   // 움직임을 켠 사람: 팝업 금액도 같은 끝값에서 멈추고, 목록은 차례로 나타난다
   const finalTotal = await pop.textContent('#total');
   await pop.emulateMedia({ reducedMotion: 'no-preference' });
+  // 저장값이 바뀌면 목록을 다시 그리고, 다시 그린 줄은 일부러 안 움직인다 → 지금 붙은 클래스가 아니라 한 번이라도 나타났는지 본다
+  await pop.addInitScript(() => {
+    window.__staggered = false;
+    document.addEventListener('DOMContentLoaded', () => {
+      const list = document.querySelector('#upcoming');
+      if (!list) return;
+      new MutationObserver(() => {
+        if (list.querySelector('li.stagger-in')) window.__staggered = true;
+      }).observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+  });
   await pop.reload();
-  await pop.waitForSelector('#upcoming li.stagger-in');
   await pop.waitForFunction((t) => document.querySelector('#total').textContent === t, finalTotal);
+  await pop.waitForFunction(() => window.__staggered === true);
 
   console.log('E2E 통과');
 } finally {
