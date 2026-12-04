@@ -334,6 +334,13 @@
     return { count: counted.length, ...monthPart(mine, now) };
   }
 
+  /** 사용자 시간대의 달력 날짜(YYYY-MM-DD). toISOString은 UTC라 한국에서는 0~9시가 전날이 된다. */
+  function localDateKey(ts) {
+    const d = new Date(ts);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+
   function csvCell(value) {
     const s = value == null ? '' : String(value);
     const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
@@ -345,7 +352,7 @@
     const rows = records.map((r) => [
       r.site, KIND_LABEL[r.kind] || r.kind, CYCLE_LABEL[r.cycle] || '', r.amount, r.currency,
       r.card ? `${r.card.brand} ${r.card.last4}` : '', r.pg, r.status === 'active' ? '사용중' : '해지',
-      new Date(r.startedAt).toISOString().slice(0, 10), r.note,
+      localDateKey(r.startedAt), r.note,
     ]);
     return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
   }
@@ -353,7 +360,7 @@
   const api = {
     KIND_LABEL, CYCLE_LABEL, createRecord, mergeRecord, monthlyEquivalent,
     nextChargeDate, summarize, formatMoney, isConfirmed, markConfirmed, toCsv, krwTotal, sanitizeRecord, stampChanged, normalizeCard, upsertCard, cardSummary, unassignedSummary,
-    chargeDates, monthRange, isActiveSubscription, originOnly, daysUntil, SOON_DAYS,
+    chargeDates, monthRange, localDateKey, isActiveSubscription, originOnly, daysUntil, SOON_DAYS,
   };
   root.PaymentLedger = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -145,8 +145,8 @@ try {
   assert.ok(!text.includes('SECRET-SHOULD-NOT-LEAK'));
   assert.equal(JSON.parse(text).records.length, 3);
   await worker.evaluate(() => chrome.storage.local.set({ records: [] }));
-  dash.once('dialog', (d) => d.accept());
   await dash.setInputFiles('#restore-file', file);
+  await dash.click('.confirm-dialog [data-confirm=yes]');
   await dash.waitForFunction(() => /기록 3개/.test((document.querySelector('#toaster')?.textContent || '')));
   const restored = await worker.evaluate(() => chrome.storage.local.get('records').then((s) => s.records.map((r) => r.id).sort()));
   assert.deepEqual(restored, ['macbook', 'netflix', 'pending']);

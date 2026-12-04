@@ -54,7 +54,7 @@
 
   async function backup() {
     const stored = await chrome.storage.local.get(['records', 'cards', ST.KEY]);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = globalThis.PaymentLedger.localDateKey(Date.now());
     download(`결제기록장_백업_${today}.json`, B.buildBackup({ records: stored.records || [], cards: stored.cards || [], settings: stored[ST.KEY] }), 'application/json');
     say('백업 파일을 받았어요. 연결 키는 들어 있지 않아요.');
   }
@@ -66,7 +66,11 @@
     if (file.size > MAX_FILE_BYTES) throw new Error('백업 파일이 너무 커요.');
     const text = await file.text();
     const preview = B.parseBackup(text); // 먼저 여기서 읽어 보고 몇 개인지 묻는다. 저장은 background가 다시 검사한다.
-    if (!confirm(`기록 ${preview.records.length}개, 카드 ${preview.cards.length}장을 가져올까요? 같은 기록은 파일의 값으로 바뀌고, 설정도 파일의 값으로 바뀌어요.`)) return;
+    const ok = await globalThis.PaymentUI.confirmDialog({
+      title: `기록 ${preview.records.length}개, 카드 ${preview.cards.length}장을 가져올까요?`,
+      message: '같은 기록은 파일의 값으로 바뀌고, 설정도 파일의 값으로 바뀌어요.', confirmLabel: '가져오기',
+    });
+    if (!ok) return;
     const res = await send({ type: 'import', text });
     say(`기록 ${res.records}개, 카드 ${res.cards}장을 가져왔어요.${res.skipped ? ` 읽을 수 없는 ${res.skipped}개는 건너뛰었어요.` : ''}`);
   }

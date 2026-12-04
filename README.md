@@ -186,6 +186,7 @@ CHROMIUM_PATH=<chromium 경로> node e2e/wizard.e2e.mjs      # GitHub 로그인(
 CHROMIUM_PATH=<chromium 경로> node e2e/pages.e2e.mjs       # 화면 나누기·달마다 그래프·예산·알림 설정·백업/복원·검색
 CHROMIUM_PATH=<chromium 경로> node e2e/picker.e2e.mjs      # 빠른 추가(여러 개·되돌리기)·내 카드
 CHROMIUM_PATH=<chromium 경로> node e2e/cardsum.e2e.mjs     # 카드별 이번 달 합계·카드 상세·미지정 기록 한 번에 정하기
+CHROMIUM_PATH=<chromium 경로> node e2e/controls.e2e.mjs   # 달력(고르기·닫힘·스크롤)·확인창
 CHROMIUM_PATH=<chromium 경로> node e2e/statement.e2e.mjs   # 카드 이용내역 가져오기(가짜 CSV, 외부 요청 0건)
 CHROMIUM_PATH=<chromium 경로> node e2e/account.e2e.mjs     # 구독 계정 페이지 읽기(가짜 응답)·거절 30일
 CHROMIUM_PATH=<chromium 경로> node e2e/store-shots.e2e.mjs # 웹스토어 스크린샷 5장 다시 찍기(e2e/store-shots/)
