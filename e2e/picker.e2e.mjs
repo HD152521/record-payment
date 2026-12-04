@@ -150,8 +150,9 @@ try {
   await dash.click('#card-chips label:has(input[value=__new])');
   await dash.fill('#editor-form [name=last4]', '1111');
   await dash.click('#editor-form button[type=submit]');
+  // 목록은 기록만 저장돼도 2줄이 되므로, 카드가 저장소에 들어올 때까지 기다린다
+  await dash.waitForFunction(() => chrome.storage.local.get('cards').then((s) => (s.cards || []).some((c) => c.last4 === '1111')));
   await dash.waitForFunction(() => document.querySelectorAll('#card-list li').length === 2);
-  assert.ok((await stored('cards')).some((c) => c.last4 === '1111'));
 
   // 이번 달 결제일이 든 달러 구독도 원화로 합친다: 13,500 + 20 × 1,400 = 41,500
   await dash.waitForFunction(() => document.querySelector('#monthly-total').textContent === '41,500원');

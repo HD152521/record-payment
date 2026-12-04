@@ -1,6 +1,14 @@
 /* 방향(B2): 따뜻한 연회색 바탕 위에 1px 선을 두른 흰 칸. 짙은 칸은 "이번 달 총액" 하나만.
    글씨는 작게(11~13px), 크게 보여 줄 숫자는 총액 하나. 진한 파랑 버튼은 화면마다 하나(추가)만, 나머지는 옅은 회색.
    돈의 종류(구독·일회성·서버)는 차트 계열색(--series-*)으로만 가른다. 숫자는 고정폭 숫자(tabular-nums). */
+/* 글꼴은 확장 안에 담아 쓴다(외부 요청 없음). Pretendard 1.3.9, SIL OFL 1.1: fonts/PretendardVariable-LICENSE.txt */
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("fonts/PretendardVariable.woff2") format("woff2-variations");
+  font-weight: 45 920;
+  font-display: swap;
+}
+
 :root {
   --paper: #f6f6f4;
   --paper-raised: #ffffff;

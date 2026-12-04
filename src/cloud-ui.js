@@ -104,7 +104,10 @@
   }
 
   async function removeAccount(a) {
-    if (!confirm(`${a.label} 연결을 해제할까요? 저장된 키도 이 브라우저에서 지워져요.`)) return;
+    const ok = await globalThis.PaymentUI.confirmDialog({
+      title: `${a.label} 연결을 해제할까요?`, message: '저장된 키도 이 브라우저에서 지워져요.', confirmLabel: '연결 해제', isDanger: true,
+    });
+    if (!ok) return;
     await send('cloud:remove', { id: a.id }).catch(showError);
   }
 

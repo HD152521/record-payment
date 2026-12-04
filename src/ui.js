@@ -148,7 +148,24 @@
   const FALLBACK_FX_AS_OF = '2026-11';
   const withFallbackFx = (meta) => (meta && meta.usdKrw ? meta : { ...(meta || {}), usdKrw: FALLBACK_USD_KRW, fxFallback: true });
 
-  root.PaymentUI = { el, brandAvatar, recordAvatar, serviceName, siteInitial, ddayText, formatTotals, amountText, kindBadge, formatDate, formatTime, cloudOverview, toast, dismissToast, radioChip, checkedValue, checkRadio,
+  /** 브라우저 confirm() 대신 쓰는 확인창. 확인을 누르면 true, 취소·Esc는 false */
+  function confirmDialog({ title, message, confirmLabel = '확인', isDanger = false }) {
+    return new Promise((resolve) => {
+      const dialog = el('dialog', { class: 'confirm-dialog', 'aria-labelledby': 'confirm-title' });
+      const button = (value, className, label) => el('button', { type: 'button', class: className, 'data-confirm': value, onclick: () => dialog.close(value) }, label);
+      dialog.append(
+        el('h2', { id: 'confirm-title' }, title),
+        el('p', {}, message),
+        el('div', { class: 'actions' },
+          button('no', 'btn ghost', '취소'),
+          button('yes', isDanger ? 'btn danger solid' : 'btn', confirmLabel)));
+      dialog.addEventListener('close', () => { dialog.remove(); resolve(dialog.returnValue === 'yes'); });
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+  }
+
+  root.PaymentUI = { el, confirmDialog, brandAvatar, recordAvatar, serviceName, siteInitial, ddayText, formatTotals, amountText, kindBadge, formatDate, formatTime, cloudOverview, toast, dismissToast, radioChip, checkedValue, checkRadio,
     FALLBACK_USD_KRW, FALLBACK_FX_AS_OF, withFallbackFx,
   };
 })(globalThis);
