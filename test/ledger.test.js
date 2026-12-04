@@ -96,6 +96,13 @@ test('toCsv escapes quotes and neutralizes spreadsheet formulas', () => {
   assert.match(csv, /"say ""hi"""/);
 });
 
+test('toCsv writes the start date as the local calendar day, not the UTC day', () => {
+  const justAfterMidnight = new Date(2026, 11, 4, 0, 0).getTime();
+  const justBeforeMidnight = new Date(2026, 11, 4, 23, 59).getTime();
+  const csv = L.toCsv([sub({ startedAt: justAfterMidnight }), sub({ startedAt: justBeforeMidnight })]);
+  assert.equal(csv.match(/"2026-12-04"/g).length, 2);
+});
+
 test('normalizeCard keeps a short label, brand and exactly four digits', () => {
   const card = L.normalizeCard({ label: '  회사 법인카드  ', brand: 'Visa', last4: '1234' }, NOW);
   assert.equal(card.label, '회사 법인카드');
