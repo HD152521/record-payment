@@ -138,3 +138,10 @@ test('줄마다 정한 결제일이 숫자가 아니면 공통 결제일을 쓴�
   const [r] = Q.buildRecords([{ item: item('netflix'), planIndex: 0, startedAt: 'x' }], { card: null, startedAt: day(11, 1), now: NOW });
   assert.equal(r.startedAt, day(11, 1));
 });
+
+test('줄마다 첫 결제일 칸의 흐린 안내: 공통 날짜를 보여 주고, 올해가 아니면 연도도 붙인다', () => {
+  assert.equal(Q.sharedDateHint(day(11, 14), NOW), '11월 14일 (공통)');
+  assert.equal(Q.sharedDateHint(day(12, 30, 2025), NOW), '2025년 12월 30일 (공통)');
+  assert.equal(Q.sharedDateHint(null, NOW), '아래 공통 날짜');
+  assert.equal(Q.sharedDateHint(Number.NaN, NOW), '아래 공통 날짜');
+});

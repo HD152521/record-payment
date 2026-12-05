@@ -18,11 +18,18 @@
   const hasCard = (r) => Boolean(r.card && r.card.last4);
   const won = (n) => L.formatMoney(n, 'KRW');
 
-  /** 2주 띠에 들어가는 짧은 금액: 13,500원 → "1.4만", 5,500원 → "5,500", $20 → "$20" */
+  // 1억 이상은 억, 1만 이상은 만 단위로 줄인다(좁은 칸에서 자릿수가 넘치지 않게)
+  const shortUnit = (n) => (n >= 1e8 ? `${+(n / 1e8).toFixed(1)}억` : `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}만`);
+
+  /** 좁은 칸에 들어가는 짧은 금액: 13,500원 → "1.4만", 1.2억, 5,500원 → "5,500", $20 → "$20", $12,345 → "$1.2만" */
   function shortMoney(amount, currency) {
     const n = Number(amount) || 0;
-    if (currency === 'USD') return `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
-    if (n >= 10000) return `${+(n / 10000).toFixed(n >= 100000 ? 0 : 1)}만`;
+    if (currency === 'USD') {
+      if (n >= 1e4) return `$${shortUnit(n)}`;
+      if (n >= 1000) return `$${Math.round(n).toLocaleString('en-US')}`;
+      return `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
+    }
+    if (n >= 1e4) return shortUnit(n);
     return Math.round(n).toLocaleString('ko-KR');
   }
 

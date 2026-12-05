@@ -24,9 +24,16 @@
 .card-list .amount { font-weight: 700; font-size: 13px; text-align: right; }
 .card-list .link { color: var(--ink-faint); padding: 4px 6px; border-radius: var(--radius-s); }
 .card-list .link:hover { color: var(--ink); background: var(--paper-sunk); text-decoration: none; }
+/* 폰 폭: 금액을 이름 아래 줄로 내려 긴 카드 이름이 두세 글자로 잘리지 않게 */
+@media (max-width: 640px) {
+  .card-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }
+  .card-list .card-chip { grid-row: span 2; }
+  .card-list .amount { grid-column: 2; grid-row: 2; text-align: left; }
+  .card-list li > .link { grid-column: 3; grid-row: 1 / span 2; }
+}
 .card-open { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .card-open:hover .card-label { color: var(--accent); }
-.card-open:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 2px; border-radius: 6px; }
+.card-open:focus-visible { border-radius: 6px; }
 .card-unassigned { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 8px 10px 8px 12px; font-size: 12px; color: var(--ink-soft); background: var(--paper-sunk); border-radius: 8px; }
 .card-unassigned[hidden] { display: none; }
 .card-unassigned .btn.soft { background: var(--paper-raised); }

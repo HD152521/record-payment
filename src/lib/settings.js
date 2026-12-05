@@ -46,7 +46,44 @@
 
   const saveSettings = (settings) => chrome.storage.local.set({ [KEY]: normalizeSettings(settings) });
 
-  const api = { KEY, DEFAULT_SETTINGS, MAX_DAYS_BEFORE, TREND_VIEWS, normalizeSettings, budgetState, loadSettings, saveSettings };
+  // ── 예산 칸: 보이는 값은 "10,000", 저장 값은 숫자 ─────────
+  const MAX_BUDGET_DIGITS = String(MAX_BUDGET).length;
+
+  /** 숫자만 남기고 앞의 0을 떼고 자릿수를 자른다. "0"은 그대로 둔다 */
+  function budgetDigits(text) {
+    const digits = String(text ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    return digits.slice(0, MAX_BUDGET_DIGITS);
+  }
+
+  const formatBudgetInput = (value) => budgetDigits(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+  function parseBudgetInput(text) {
+    const digits = budgetDigits(text);
+    return digits === '' ? null : Number(digits);
+  }
+
+  /** 쉼표를 다시 넣은 뒤, 앞에 숫자가 digitCount개 있는 자리를 돌려준다 */
+  function budgetCaret(formatted, digitCount) {
+    let seen = 0;
+    for (let i = 0; i < formatted.length; i += 1) {
+      if (seen === digitCount) return i;
+      if (/\d/.test(formatted[i])) seen += 1;
+    }
+    return formatted.length;
+  }
+
+  /** 저장 전에 예산 값을 보고 안내 문구를 정한다. ok가 false면 저장하지 않는다(저장하면 조용히 꺼지므로). */
+  function budgetSaveMessage(budgetKRW) {
+    if (budgetKRW == null) return { ok: true, text: '예산을 껐어요.' };
+    if (budgetKRW < 1) return { ok: false, text: '예산은 1원 이상으로 정해 주세요. 끄려면 칸을 비우고 저장하세요.' };
+    if (budgetKRW > MAX_BUDGET) return { ok: false, text: '예산은 100억 원까지 정할 수 있어요.' };
+    return { ok: true, text: `월 예산을 ${budgetKRW.toLocaleString('ko-KR')}원으로 정했어요.` };
+  }
+
+  const api = {
+    KEY, DEFAULT_SETTINGS, MAX_DAYS_BEFORE, MAX_BUDGET, TREND_VIEWS, normalizeSettings, budgetState, loadSettings, saveSettings,
+    budgetDigits, formatBudgetInput, parseBudgetInput, budgetCaret, budgetSaveMessage,
+  };
   root.PaymentSettings = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

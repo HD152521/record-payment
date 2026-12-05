@@ -146,7 +146,7 @@
     justAddedLast4 = card.last4;
     await S.saveCard(card);
     $('card-dialog').close();
-    toast(`····${card.last4} 카드를 등록했어요. 이제 추가할 때 고르기만 하면 돼요.`);
+    toast(`····${card.last4} 카드를 등록했어요.`);
   }
 
   // 지우고 나서 되돌릴 수 있게 한다. 기록에 남은 끝 4자리는 그대로다.
@@ -154,7 +154,9 @@
     await S.removeCard(card.id);
     toast(`${card.label} 카드를 목록에서 지웠어요.`, {
       actionLabel: '되돌리기',
-      onAction: () => S.saveCard({ label: card.label, brand: card.brand, last4: card.last4 }).catch(fail),
+      onAction: () => S.saveCard({ label: card.label, brand: card.brand, last4: card.last4 }),
+      doneMessage: `${card.label} 카드를 되돌렸어요.`,
+      onError: fail,
     });
   }
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- 웹스토어 작은 프로모 타일(440x280). store-shots.e2e.mjs 가 확장 주소로 열어 찍는다. 패키지(zip)에는 안 들어간다. -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>결제 기록장 프로모 타일</title>
+<link rel="stylesheet" href="../src/theme.css">
+<style>
+  html, body { margin: 0; min-height: 0; background: var(--night); color-scheme: dark; }
+  .promo {
+    width: 440px; height: 280px; padding: 36px 36px 32px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: var(--night); color: #fff;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand img { width: 44px; height: 44px; filter: drop-shadow(0 0 1px var(--night-ink-2)); }
+  .brand b { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .line { margin: 18px 0 0; font-size: 15px; font-weight: 600; color: #fff; }
+  .sub { margin: 4px 0 0; font-size: 12px; color: var(--night-ink); }
+  .total { border-left: 2px solid var(--night-line); padding-left: 12px; }
+  .total span { display: block; font-size: 11px; color: var(--night-ink-2); }
+  .total strong {
+    display: block; margin-top: 2px; font-size: 24px; font-weight: 700;
+    color: var(--night-highlight); font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  }
+</style>
+</head>
+<body>
+<div class="promo">
+  <div>
+    <div class="brand"><img src="../icons/icon-128.png" alt=""><b>결제 기록장</b></div>
+    <p class="line">구독·서버 요금, 한 화면에</p>
+    <p class="sub">카드를 어디에 등록했는지, 매달 얼마 나가는지 자동으로 기록해요.</p>
+  </div>
+  <div class="total"><span>이번 달 예상</span><strong>214,300원</strong></div>
+</div>
+</body>
+</html>

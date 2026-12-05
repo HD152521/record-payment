@@ -29,5 +29,10 @@
   });
   show();
 
+  // 좁은 화면에서 탭·알약 띠는 옆으로 넘긴다. Tab으로 가려진 칸에 오면 띠를 밀어 포커스를 보이게 한다(크롬은 저절로 안 밀어 준다).
+  document.addEventListener('focusin', (e) => {
+    if (e.target.closest && e.target.closest('.tabs, .filters')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+
   globalThis.PaymentRouter = { current, go: (page) => { location.hash = page; } };
 })();

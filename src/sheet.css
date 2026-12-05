@@ -18,13 +18,13 @@ dialog.wide { width: min(620px, calc(100vw - 32px)); }
 dialog[open] { animation: sheet-in 260ms var(--ease); }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } }
 dialog::backdrop { background: rgb(10 14 20 / 0.45); backdrop-filter: blur(3px); }
-dialog h2 { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+dialog h2 { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: -0.02em; min-width: 0; overflow-wrap: anywhere; }
 dialog h3 { font-size: 13px; font-weight: 700; margin: 0 0 8px; }
 dialog [hidden] { display: none !important; }
 .sheet-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .sheet-sub { margin: 4px 0 0; font-size: 12px; }
 .sheet-avatar:empty { display: none; }
-.sheet-avatar { width: 32px; height: 32px; border-radius: 8px; font-size: 14px; color: var(--accent); }
+.sheet-avatar { flex: none; width: 32px; height: 32px; border-radius: 8px; font-size: 14px; color: var(--accent); }
 
 /* 저장·취소 줄은 시트 아래에 붙어 있어 긴 양식에서도 늘 보인다 */
 .sheet-foot {
@@ -83,7 +83,8 @@ dialog .row { display: flex; gap: 12px; }
 }
 .segmented span:hover { color: var(--ink); }
 .segmented input:checked + span { background: var(--paper-raised); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
-.segmented input:focus-visible + span, .chips.choice input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+.segmented input:focus-visible + span, .chips.choice input:focus-visible + span { outline: var(--focus-line); outline-offset: var(--focus-offset); }
+.segmented input:focus-visible + span { outline-offset: calc(var(--focus-offset) * -1); } /* 가로 띠 안이라 안쪽에 */
 
 /* ── 칩: 필터(button[aria-pressed])와 선택(radio) 둘 다 ───────── */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
@@ -141,6 +142,7 @@ dialog .row { display: flex; gap: 12px; }
 .picker-cats button[aria-pressed="true"] { background: var(--paper-raised); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
 .picker-heading { margin: 8px 0 6px; font-size: 11px; font-weight: 600; color: var(--ink-faint); }
 .picker-empty { font-size: 13px; }
+.picker-empty .link { text-align: left; overflow-wrap: anywhere; }
 
 /* 한 줄 목록: [로고] 이름 · 가격/월 · [✓] */
 .picker-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; align-content: start; gap: 2px; max-height: min(42vh, 400px); overflow-y: auto; }
@@ -171,6 +173,15 @@ dialog .row { display: flex; gap: 12px; }
 .row-own { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
 .row-own label { flex: none !important; flex-direction: row !important; align-items: center; gap: 6px !important; margin: 0 !important; font-size: 12px; white-space: nowrap; }
 .row-own select, .row-own input { min-height: 30px !important; width: auto; max-width: 170px; padding: 4px 10px !important; font-size: 12px !important; }
+/* 첫 결제일 칸이 비면 "연도-월-일" 대신 공통 날짜를 흐리게 보여 준다. 누르면 원래 칸으로 돌아온다 */
+.row-date { position: relative; display: inline-flex; }
+.row-date input { min-width: 150px; }
+.row-date-hint {
+  display: none; position: absolute; top: 50%; left: 11px; right: 32px; transform: translateY(-50%);
+  overflow: hidden; text-overflow: ellipsis; color: var(--ink-faint); pointer-events: none;
+}
+.row-date[data-empty="true"] input:not(:focus) + .row-date-hint { display: block; }
+.row-date[data-empty="true"] input:not(:focus)::-webkit-datetime-edit { color: transparent; }
 
 .tray { margin: 4px -22px 0; padding: 12px 22px 4px; border-top: 1px solid var(--rule); background: color-mix(in srgb, var(--paper-sunk) 55%, var(--paper-raised)); }
 .tray h3 { margin-bottom: 4px; }

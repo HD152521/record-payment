@@ -29,3 +29,21 @@ test('환율로 못 바꾼 통화는 따로 남긴다', () => {
   const s = { paidThisMonth: { EUR: 5 }, dueThisMonth: {}, thisMonth: { EUR: 5 } };
   assert.deepEqual(F.monthForecast(s, { now: 0, projected: 0 }, 1400).unconverted, { EUR: 5 });
 });
+
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+
+test('서버·API 한 줄: 지금과 월말 예상이 다르면 둘 다 보여 준다', () => {
+  assert.equal(F.cloudLine({ now: 30000, projected: 50000 }, won), '서버·API 지금 30,000원 → 월말 예상 50,000원');
+});
+
+test('서버·API 한 줄: 두 값이 같으면 한 번만 보여 준다', () => {
+  assert.equal(F.cloudLine({ now: 50638, projected: 50638 }, won), '서버·API 이번 달 50,638원');
+});
+
+test('서버·API 한 줄: 화면에 같은 글자로 보이면 같은 값으로 본다', () => {
+  assert.equal(F.cloudLine({ now: 50638.2, projected: 50638.4 }, won), '서버·API 이번 달 50,638원');
+});
+
+test('서버·API 한 줄: 월말 예상이 없으면 빈 줄', () => {
+  assert.equal(F.cloudLine({ now: 0, projected: 0 }, won), '');
+});

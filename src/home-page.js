@@ -76,7 +76,10 @@
   async function markCanceled(r) {
     const next = { ...r, status: 'canceled', canceledAt: Date.now(), userEdited: true, updatedAt: Date.now() };
     await S.upsertRecord(next);
-    toast(`${serviceName(r.site)} 해지한 것으로 적었어요.`, { actionLabel: '되돌리기', onAction: () => S.upsertRecord(r).catch(D().showError) });
+    const name = serviceName(r.site);
+    toast(`${name} 기록을 해지로 바꿨어요.`, {
+      actionLabel: '되돌리기', onAction: () => S.upsertRecord(r), doneMessage: `${name} 기록을 되돌렸어요.`, onError: D().showError,
+    });
   }
 
   function todoRow(icon, tone, title, sub, action) {

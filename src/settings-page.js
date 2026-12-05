@@ -24,17 +24,30 @@
   // ── 설정 값 ↔ 양식 ───────────────────────────────────────
   function fillForms(settings) {
     const budget = $('budget-form').elements.budget;
-    if (document.activeElement !== budget) budget.value = settings.budgetKRW ?? '';
+    if (document.activeElement !== budget) budget.value = ST.formatBudgetInput(settings.budgetKRW);
     $('remind-form').elements.enabled.checked = settings.remind.enabled;
     $('remind-form').elements.daysBefore.value = String(settings.remind.daysBefore);
   }
 
   async function saveBudget(event) {
     event.preventDefault();
-    const raw = $('budget-form').elements.budget.value.trim();
+    const budgetKRW = ST.parseBudgetInput($('budget-form').elements.budget.value);
+    const message = ST.budgetSaveMessage(budgetKRW);
+    if (!message.ok) { say(message.text, true); return; }
     const current = await ST.loadSettings();
-    await ST.saveSettings({ ...current, budgetKRW: raw === '' ? null : Number(raw) });
-    say(raw === '' ? '예산을 껐어요.' : `월 예산을 ${Number(raw).toLocaleString('ko-KR')}원으로 정했어요.`);
+    await ST.saveSettings({ ...current, budgetKRW });
+    say(message.text);
+  }
+
+  // 치는 동안 쉼표를 다시 넣고, 커서는 앞에 있던 숫자 개수 뒤에 그대로 둔다
+  function formatBudgetWhileTyping(event) {
+    const input = event.target;
+    const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+    const formatted = ST.formatBudgetInput(input.value);
+    if (formatted === input.value) return;
+    const caret = ST.budgetCaret(formatted, ST.budgetDigits(before).length);
+    input.value = formatted;
+    input.setSelectionRange(caret, caret);
   }
 
   async function saveRemind() {
@@ -42,7 +55,7 @@
     const current = await ST.loadSettings();
     await ST.saveSettings({ ...current, remind: { enabled: f.enabled.checked, daysBefore: Number(f.daysBefore.value) } });
     if (f.enabled.checked) await send({ type: 'reminders:check' });
-    say(f.enabled.checked ? '결제 알림을 켰어요. 매일 아침 9시에 확인해요.' : '결제 알림을 껐어요.');
+    say(f.enabled.checked ? '결제 알림을 켰어요.' : '결제 알림을 껐어요.');
   }
 
   // ── 백업·복원 ────────────────────────────────────────────
@@ -56,7 +69,7 @@
     const stored = await chrome.storage.local.get(['records', 'cards', ST.KEY]);
     const today = globalThis.PaymentLedger.localDateKey(Date.now());
     download(`결제기록장_백업_${today}.json`, B.buildBackup({ records: stored.records || [], cards: stored.cards || [], settings: stored[ST.KEY] }), 'application/json');
-    say('백업 파일을 받았어요. 연결 키는 들어 있지 않아요.');
+    say('연결 키를 뺀 백업 파일을 받았어요.');
   }
 
   async function restore(event) {
@@ -72,7 +85,8 @@
     });
     if (!ok) return;
     const res = await send({ type: 'import', text });
-    say(`기록 ${res.records}개, 카드 ${res.cards}장을 가져왔어요.${res.skipped ? ` 읽을 수 없는 ${res.skipped}개는 건너뛰었어요.` : ''}`);
+    const got = `기록 ${res.records}개, 카드 ${res.cards}장을`;
+    say(res.skipped ? `${got} 가져오고 읽을 수 없는 ${res.skipped}개는 건너뛰었어요.` : `${got} 가져왔어요.`);
   }
 
   // ── 모든 데이터 지우기 ───────────────────────────────────
@@ -107,6 +121,7 @@
   }
 
   $('budget-form').addEventListener('submit', (e) => saveBudget(e).catch(fail));
+  $('budget-form').elements.budget.addEventListener('input', formatBudgetWhileTyping);
   $('remind-form').addEventListener('change', () => saveRemind().catch(fail));
   $('remind-form').addEventListener('submit', (e) => e.preventDefault());
   $('remind-test').addEventListener('click', () => send({ type: 'reminders:test' })

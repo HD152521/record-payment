@@ -76,7 +76,7 @@
     if (!chosen.length) return say('넣을 기록을 하나 이상 골라 주세요.', true);
     await ST.upsertRecords(chosen);
     closePanel();
-    say(`${chosen.length}개를 "확인할 기록"에 넣었어요. 이번 달 화면에서 맞는지 확인해 주세요.`);
+    say(`${chosen.length}개를 "확인할 기록"에 넣었어요.`);
   }
 
   function renderCandidates(res, built) {

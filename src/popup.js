@@ -44,7 +44,7 @@
     $('delta').textContent = delta.text;
     $('delta').dataset.trend = delta.trend;
     renderBar(f, HM.budgetPace(f.totalKRW, ctx.settings.budgetKRW, ctx.now));
-    $('cloud-line').textContent = cloud.projected ? `서버·API 지금 ${money(cloud.now)} → 월말 예상 ${money(cloud.projected)}` : '';
+    $('cloud-line').textContent = F.cloudLine(cloud, money);
   }
 
   const ALERT_TEXT = {

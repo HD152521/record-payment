@@ -200,7 +200,7 @@
 
   function formatMoney(amount, currency) {
     if (amount == null) return '—';
-    if (currency === 'USD') return `$${Number(amount).toFixed(2)}`;
+    if (currency === 'USD') return `$${Number(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     if (currency && currency !== 'KRW') return `${Number(amount).toLocaleString('ko-KR', { maximumFractionDigits: 2 })} ${currency}`;
     return `${Math.round(amount).toLocaleString('ko-KR')}원`;
   }

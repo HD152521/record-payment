@@ -97,7 +97,7 @@
 .provider-grid label:hover { border-color: var(--rule-strong); color: var(--ink); }
 .provider-grid input { position: absolute; opacity: 0; pointer-events: none; }
 .provider-grid label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.provider-grid label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.provider-grid label:has(input:focus-visible) { outline: var(--focus-line); outline-offset: var(--focus-offset); }
 .provider-grid label:has(input:disabled) { opacity: 0.4; cursor: not-allowed; }
 /* 마법사: 1 서비스 고르기 → 2 토큰 만들기 → 3 붙여 넣기 */
 .wizard-step { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 700; }

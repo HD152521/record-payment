@@ -19,7 +19,7 @@
   ];
   const STACK = KINDS.map((k) => k.key);
   const colorOf = (key) => KINDS.find((k) => k.key === key).color;
-  const shortWon = (n) => (n >= 1e4 ? `${+(n / 1e4).toFixed(n >= 1e5 ? 0 : 1)}만` : n.toLocaleString('ko-KR'));
+  const shortWon = (n) => HM.shortMoney(n, 'KRW');
 
   function svg(tag, attrs = {}, ...children) {
     const node = document.createElementNS(NS, tag);
@@ -56,16 +56,21 @@
     $('hero-empty').hidden = rows.length > 0;
   }
 
+  // 작은 글씨는 구절(조각)마다 한 덩어리로 두고, 조각 사이 구분자에서만 줄을 바꾼다. 조각 = [글자, 뒤 구분자]
+  const phrases = (parts) => parts.flatMap(([text, sep], i) => (i < parts.length - 1 ? [el('span', {}, text), sep] : [el('span', {}, text)]));
+
   function renderNotes(ctx) {
     const { s, usdKrw } = ctx;
     const saved = L.krwTotal(s.savedThisYear, usdKrw).krw;
-    const yearly = Object.keys(s.monthly).length ? `정액 구독 월 평균 ${ctx.moneyLine(s.monthly, usdKrw)} · 1년이면 ${ctx.moneyLine(s.yearly, usdKrw)}` : '';
-    $('yearly-total').textContent = [yearly, saved ? `해지로 올해 아낀 돈 ${won(saved)}` : ''].filter(Boolean).join(' · ');
+    const yearly = Object.keys(s.monthly).length
+      ? [[`정액 구독 월 평균 ${ctx.moneyLine(s.monthly, usdKrw)}`, ' · '], [`1년이면 ${ctx.moneyLine(s.yearly, usdKrw)}`, ' · ']] : [];
+    $('yearly-total').replaceChildren(...phrases([...yearly, ...(saved ? [[`해지로 올해 아낀 돈 ${won(saved)}`, ' · ']] : [])]));
     const rateText = `1달러 ${Math.round(usdKrw).toLocaleString('ko-KR')}원`;
-    const usdNote = s.thisMonth.USD
-      ? `달러 결제 ${L.formatMoney(s.thisMonth.USD, 'USD')} 포함, ${ctx.cloud.meta.fxFallback ? `${rateText}(${globalThis.PaymentUI.FALLBACK_FX_AS_OF} 참고 환율 · 실시간 환율을 아직 못 받았어요)` : rateText}` : '';
-    const missing = Object.keys(ctx.forecast.unconverted).length || ctx.cloudNow.hasUnconverted ? '원화로 못 바꾼 금액 제외' : '';
-    $('all-total').textContent = [usdNote, missing].filter(Boolean).join(' · ');
+    const rate = ctx.cloud.meta.fxFallback
+      ? [[`${rateText}(${globalThis.PaymentUI.FALLBACK_FX_AS_OF} 참고 환율`, ' · '], ['실시간 환율을 아직 못 받았어요)', ' · ']] : [[rateText, ' · ']];
+    const usdNote = s.thisMonth.USD ? [[`달러 결제 ${L.formatMoney(s.thisMonth.USD, 'USD')} 포함,`, ' '], ...rate] : [];
+    const missing = Object.keys(ctx.forecast.unconverted).length || ctx.cloudNow.hasUnconverted ? [['원화로 못 바꾼 금액 제외', ' · ']] : [];
+    $('all-total').replaceChildren(...phrases([...usdNote, ...missing]));
   }
 
   function columnLabel(bar) {
@@ -125,7 +130,7 @@
     const pace = HM.budgetPace(ctx.forecast.totalKRW, budgetKRW, ctx.now);
     $('budget').dataset.level = pace ? pace.level : 'none';
     $('budget-edit').textContent = pace ? '바꾸기' : '예산 정하기';
-    $('budget-amount').textContent = pace ? `월 ${won(budgetKRW)}` : '';
+    $('budget-amount').textContent = pace ? `월 ${won(budgetKRW)}` : '정해 두면 남은 돈을 알려 드려요';
     $('budget-ring').replaceChildren(ring(pace));
     $('budget-left').hidden = !pace;
     $('budget-left-label').hidden = !pace;
