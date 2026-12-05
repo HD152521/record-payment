@@ -21,6 +21,7 @@
   const HEIGHT = 300;
   const PAD = { top: 28, right: 8, bottom: 30, left: 56 };
   const GAP = 2; // 쌓인 칸 사이 바탕색 틈
+  const MIN_LABEL_BAND = 30; // 막대 폭이 이보다 좁으면(폰 폭 12개월) 달 이름을 한 칸 걸러 단다
   const won = (n) => L.formatMoney(n, 'KRW');
 
   let months = 12;
@@ -125,11 +126,12 @@
     const bars = data.map((d, i) => {
       const x = PAD.left + band * i + (band - barW) / 2;
       const labelled = d.total > 0 && (i === maxI || d.isCurrent);
+      const showMonth = band >= MIN_LABEL_BAND || (data.length - 1 - i) % 2 === 0;
       return svg('g', { class: 'bar', tabindex: '0', role: 'listitem', 'aria-label': tipText(d), 'data-key': d.key },
         svg('rect', { x: PAD.left + band * i, y: PAD.top, width: band, height: plotH, class: 'hit' }),
         stackOf(d, x, barW, scaleY),
         labelled && svg('text', { x: x + barW / 2, y: scaleY(d.total) - 8, 'text-anchor': 'middle', class: 'value' }, shortWon(d.total)),
-        svg('text', { x: x + barW / 2, y: HEIGHT - 8, 'text-anchor': 'middle', class: d.isCurrent ? 'month current' : 'month' }, d.label));
+        showMonth && svg('text', { x: x + barW / 2, y: HEIGHT - 8, 'text-anchor': 'middle', class: d.isCurrent ? 'month current' : 'month' }, d.label));
     });
 
     const chart = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, width, height: HEIGHT, role: 'group', 'aria-label': `달마다 나간 돈 막대 그래프, ${data.length}개월. 막대마다 금액을 읽을 수 있고, 표로 보기도 있어요.` },

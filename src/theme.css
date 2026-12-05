@@ -64,6 +64,10 @@
   --shadow: 0 1px 2px rgb(17 24 39 / 0.04);
   --shadow-lift: 0 2px 6px rgb(17 24 39 / 0.06), 0 20px 44px -20px rgb(17 24 39 / 0.32);
   --ring: 0 0 0 3px rgb(58 109 240 / 0.22);
+  /* 키보드 포커스 선(모든 버튼·탭·칩·목록 줄 공통)과 누를 때 살짝 줄어드는 정도 */
+  --focus-line: 2px solid var(--accent);
+  --focus-offset: 2px;
+  --press: scale(0.97);
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --duration: 150ms;
   color-scheme: light;
@@ -179,7 +183,7 @@ body {
   transition: background var(--duration) var(--ease), color var(--duration) var(--ease), transform var(--duration) var(--ease), box-shadow var(--duration) var(--ease);
 }
 .btn:hover { background: var(--accent-hover); }
-.btn:active { transform: scale(0.97); }
+.btn:active { transform: var(--press); }
 .btn.small { min-height: 28px; padding: 4px 10px; font-size: 12px; border-radius: 6px; }
 .btn.ghost, .btn.soft { background: var(--paper-sunk); color: var(--ink-soft); box-shadow: none; }
 .btn.ghost:hover, .btn.soft:hover { background: color-mix(in srgb, var(--ink) 7%, var(--paper-sunk)); color: var(--ink); }
@@ -193,7 +197,11 @@ body {
 .btn.danger.ghost:hover { background: var(--danger-soft); }
 .btn.danger.solid { background: var(--danger); color: #fff; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* ── 눌림·포커스 한 규칙 ── 키보드로 옮기면 늘 파란 선이 보인다.
+   가로로 넘기는 띠(탭·알약 묶음)와 스크롤 목록 안에서는 선이 잘리지 않게 안쪽에 그린다. */
+:focus-visible { outline: var(--focus-line); outline-offset: var(--focus-offset); }
+.tabs :focus-visible, .filters :focus-visible, .picker-list :focus-visible { outline-offset: calc(var(--focus-offset) * -1); }
+.icon-btn:active, .tabs a:active, .filters button:active, .chips button:active { transform: var(--press); }
 
 .icon-btn {
   display: inline-grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0;

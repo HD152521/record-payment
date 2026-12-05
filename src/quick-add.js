@@ -8,7 +8,7 @@
   const K = globalThis.PaymentCatalog;
   const Q = globalThis.PaymentQuickAdd;
   const CONFIG = globalThis.PaymentCloudConfig;
-  const { el, brandAvatar, toast, radioChip, checkedValue, checkRadio } = globalThis.PaymentUI;
+  const { el, brandAvatar, serviceName, toast, radioChip, checkedValue, checkRadio } = globalThis.PaymentUI;
   const $ = (id) => document.getElementById(id);
   const ALL = 'all';
   const CUSTOM_DATE = 'custom';
@@ -79,6 +79,23 @@
     update(p.item.id, { startedAt: value ? new Date(`${value}T00:00:00`).getTime() : undefined });
   }
 
+  // 칸이 비면 아래 공통 날짜를 흐리게 보여 준다(date 칸은 placeholder를 못 쓴다)
+  const sharedDateOrNull = () => { try { return chosenDate(); } catch { return null; } };
+  const syncEmpty = (input) => { input.parentElement.dataset.empty = String(!input.value); };
+  function refreshRowDateHints() {
+    const text = Q.sharedDateHint(sharedDateOrNull());
+    $('picker-list').querySelectorAll('.row-date-hint').forEach((n) => { n.textContent = text; });
+  }
+
+  function rowDateInput(p) {
+    const value = Number.isFinite(p.startedAt) ? toInput(p.startedAt) : null;
+    return el('span', { class: 'row-date', 'data-empty': String(!value) },
+      el('input', { type: 'date', 'aria-label': `${p.item.name} 첫 결제일`, value,
+        oninput: (e) => syncEmpty(e.target),
+        onchange: (e) => { syncEmpty(e.target); onRowDate(p, e.target.value); } }),
+      el('span', { class: 'row-date-hint', 'aria-hidden': 'true' }, Q.sharedDateHint(sharedDateOrNull())));
+  }
+
   function rowOwnControl(p) {
     const current = rowCardValue(p);
     const option = (value, label) => el('option', { value, selected: value === current }, label);
@@ -88,9 +105,7 @@
           option(SHARED, '공통 카드'),
           ...cardList().map((c) => option(c.last4, c.label.includes(c.last4) ? c.label : `${c.label} ····${c.last4}`)),
           option(NO_CARD, '카드 없음'))),
-      el('label', {}, '첫 결제일',
-        el('input', { type: 'date', 'aria-label': `${p.item.name} 첫 결제일`, value: Number.isFinite(p.startedAt) ? toInput(p.startedAt) : null,
-          onchange: (e) => onRowDate(p, e.target.value) })));
+      el('label', {}, '첫 결제일', rowDateInput(p)));
   }
 
   function renderList() {
@@ -208,10 +223,12 @@
     const records = Q.buildRecords(picked, { card: chosenCard(), startedAt: chosenDate() });
     await S.upsertRecords(records);
     $('picker').close();
-    const names = records.length === 1 ? records[0].site : `${records.length}개`;
+    const names = records.length === 1 ? serviceName(records[0].site) : `${records.length}개`;
     toast(`${names} 기록을 추가했어요.`, {
       actionLabel: '되돌리기',
-      onAction: () => S.deleteRecords(records.map((r) => r.id)).catch(fail),
+      onAction: () => S.deleteRecords(records.map((r) => r.id)),
+      doneMessage: `${names} 기록 추가를 되돌렸어요.`,
+      onError: fail,
     });
   }
 
@@ -236,7 +253,10 @@
   $('tray-dates').addEventListener('change', (e) => {
     form().elements.trayDate.hidden = e.target.value !== CUSTOM_DATE;
     if (e.target.value === CUSTOM_DATE) form().elements.trayDate.focus();
+    refreshRowDateHints();
   });
+  form().elements.trayDate.addEventListener('input', refreshRowDateHints);
+  form().elements.trayDate.addEventListener('change', refreshRowDateHints);
   form().addEventListener('submit', (e) => submit(e).catch(fail));
   $('picker-manual').addEventListener('click', () => {
     const [only] = picked;

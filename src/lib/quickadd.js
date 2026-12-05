@@ -97,7 +97,15 @@
     return total > 0 ? `${count} · 월 ${L.formatMoney(total, 'KRW')}` : count;
   }
 
-  const api = { MAX_BATCH, POPULAR_IDS, dateChoices, preferredCard, buildRecords, popularItems, defaultSelection, monthlyTotalKRW, submitLabel };
+  /** 줄마다 첫 결제일 칸이 비었을 때 흐리게 보일 공통 날짜. 올해가 아니면 연도도 붙인다 */
+  function sharedDateHint(ts, now = Date.now()) {
+    if (!Number.isFinite(ts)) return '아래 공통 날짜';
+    const d = new Date(ts);
+    const year = d.getFullYear() === new Date(now).getFullYear() ? '' : `${d.getFullYear()}년 `;
+    return `${year}${d.getMonth() + 1}월 ${d.getDate()}일 (공통)`;
+  }
+
+  const api = { MAX_BATCH, POPULAR_IDS, dateChoices, preferredCard, buildRecords, popularItems, defaultSelection, monthlyTotalKRW, submitLabel, sharedDateHint };
   root.PaymentQuickAdd = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

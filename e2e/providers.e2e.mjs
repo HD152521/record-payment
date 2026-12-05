@@ -100,7 +100,15 @@ try {
   assert.equal(byProvider.cloudflare.projected, 5, '월 1회 청구는 지난달·이번 달 중 큰 값');
   assert.equal(byProvider.github.monthToDate, 2.5);
   assert.equal(byProvider.vercel.monthToDate, 21.4);
-  assert.ok(byProvider.vercel.projected == null || byProvider.vercel.projected < 30, 'Pro 요금 $20는 늘려 잡지 않는다');
+  // 사용량 $1.4만 남은 날만큼 늘린다. 월초엔 배율이 커서 고정 상한(30)을 쓰면 날짜에 따라 실패한다.
+  const vcProjected = byProvider.vercel.projected;
+  if (vcProjected != null) {
+    const nowMs = Date.now();
+    const elapsedDays = (nowMs - Date.parse(monthStart(0))) / 86400000;
+    const daysInMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+    const stretch = daysInMonth / elapsedDays;
+    assert.ok(Math.abs(vcProjected - (20 + 1.4 * stretch)) < 0.1, `Pro 요금 $20는 늘려 잡지 않는다 (${vcProjected})`);
+  }
   const publicText = JSON.stringify(costs);
   for (const secret of [CF_TOKEN, GH_TOKEN, VC_TOKEN]) assert.ok(!publicText.includes(secret), '화면용 저장소에 토큰이 섞이면 안 된다');
 

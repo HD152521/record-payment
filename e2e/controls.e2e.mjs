@@ -64,6 +64,66 @@ try {
   await dash.click('.confirm-dialog [data-confirm=yes]');
   assert.equal(await answer(), true);
 
+  // 6) 키보드 규칙: Tab으로 가는 곳마다 같은 파란 선이 보이고, 가로 띠(탭·알약) 안에서는 안쪽에 그려 잘리지 않는다
+  await worker.evaluate(() => chrome.storage.local.set({ records: [{
+    id: 'kb', site: 'netflix.com', kind: 'subscription', cycle: 'monthly', amount: 13500, currency: 'KRW', card: null, pg: null, trial: false,
+    status: 'active', canceledAt: null, note: '', review: 'confirmed', userEdited: true, evidence: [], startedAt: Date.now(), createdAt: Date.now(), updatedAt: Date.now(),
+  }] }));
+  await dash.goto(`chrome-extension://${extId}/src/dashboard.html#records`);
+  await dash.waitForSelector('#rows button[data-id=kb]');
+  const focusLook = () => dash.evaluate(() => {
+    const a = document.activeElement;
+    const s = getComputedStyle(a);
+    const strip = a.closest('.tabs, .filters');
+    const r = a.getBoundingClientRect();
+    const box = strip && strip.getBoundingClientRect();
+    return {
+      name: `${a.tagName} ${(a.textContent || '').trim().slice(0, 8)}`,
+      // 입력칸은 글자 칠 때도 보이는 테두리+옅은 링(--ring), 나머지는 파란 선(--focus-line)
+      line: a.matches('input:not([type=checkbox]):not([type=radio]), select') && s.boxShadow.includes('0px 0px 0px 3px') ? 'ring' : `${s.outlineStyle} ${s.outlineWidth}`,
+      offset: s.outlineOffset,
+      inStrip: !!strip, fits: !strip || (r.left >= box.left - 0.5 && r.right <= box.right + 0.5),
+    };
+  });
+  const looks = [];
+  for (let i = 0; i < 18; i++) { await dash.keyboard.press('Tab'); looks.push(await focusLook()); }
+  for (const look of looks) {
+    assert.ok(['solid 2px', 'ring'].includes(look.line), `포커스가 보여야 한다: ${look.name} ${look.line}`);
+    if (look.inStrip) assert.equal(look.offset, '-2px', `띠 안은 안쪽 선: ${look.name}`);
+  }
+  assert.ok(looks.some((l) => l.inStrip), '탭·알약 띠도 거쳐 간다');
+
+  // 7) 좁은 화면: 띠 밖으로 밀려난 탭에 Tab으로 오면 띠가 밀려 보인다
+  await dash.setViewportSize({ width: 375, height: 700 });
+  await dash.focus('#tabs a[data-page=settings]');
+  await dash.keyboard.press('Tab');
+  const last = await focusLook();
+  assert.match(last.name, /사용법/);
+  assert.ok(last.fits, '마지막 탭이 띠 안에 보인다');
+  await dash.setViewportSize({ width: 1000, height: 560 });
+
+  // 8) 창: Enter로 열고 Esc로 닫으면 연 버튼으로 포커스가 돌아온다
+  await dash.focus('#add-btn');
+  await dash.keyboard.press('Enter');
+  await dash.waitForFunction(() => document.querySelector('#picker').open);
+  await dash.keyboard.press('Escape');
+  assert.equal(await dash.evaluate(() => document.querySelector('#picker').open), false);
+  assert.equal(await dash.evaluate(() => document.activeElement.id), 'add-btn');
+
+  // 9) 수정 창: 금액칸에서 Enter로 저장, 줄을 다시 그려도 포커스는 같은 기록의 "수정"으로 돌아온다
+  await dash.focus('#rows button[data-id=kb]');
+  await dash.keyboard.press('Enter');
+  await dash.waitForFunction(() => document.querySelector('#editor').open);
+  await dash.fill('#editor-form [name=amount]', '14000');
+  await dash.keyboard.press('Enter');
+  await dash.waitForFunction(() => !document.querySelector('#editor').open);
+  await dash.waitForFunction(() => document.querySelector('#rows').textContent.includes('14,000'));
+  await dash.waitForFunction(() => document.activeElement.dataset.id === 'kb', null, { timeout: 3000 });
+  // 저장 뒤 다른 저장소 변경으로 줄을 또 그려도 포커스가 남아 있어야 한다
+  await dash.evaluate(() => chrome.storage.local.set({ cards: [{ last4: '9999' }] }));
+  await dash.waitForFunction(() => PaymentDashboard.getCards().length === 1);
+  assert.equal(await dash.evaluate(() => document.activeElement.dataset.id), 'kb');
+
   assert.deepEqual(errors, []);
   process.stdout.write('controls e2e ok\n');
 } finally {

@@ -4,7 +4,7 @@
   const L = globalThis.PaymentLedger;
   const S = globalThis.PaymentStore;
   const K = globalThis.PaymentCatalog;
-  const { el, recordAvatar, siteInitial, formatTotals, amountText, kindBadge, formatDate, cloudOverview, toast, radioChip, checkedValue, checkRadio, withFallbackFx } = globalThis.PaymentUI;
+  const { el, recordAvatar, serviceName, siteInitial, formatTotals, amountText, kindBadge, formatDate, cloudOverview, toast, radioChip, checkedValue, checkRadio, withFallbackFx } = globalThis.PaymentUI;
   const Q = globalThis.PaymentQuickAdd;
   const $ = (id) => document.getElementById(id);
   const H = globalThis.PaymentHistory;
@@ -17,6 +17,7 @@
   let cloud = { costs: {}, meta: withFallbackFx({}), history: {} };
   let settings = ST.DEFAULT_SETTINGS;
   let editingId = null;
+  let pendingFocusId = null; // 저장 뒤 줄을 다시 그리면 포커스를 돌려줄 기록
   let filter = 'all';
 
   // 원화 합계 + 원화로 못 바꾼 금액. 환율이 없어 달러만 남으면 "0원 + $100.00"이 아니라 "$100.00"만.
@@ -83,7 +84,7 @@
       el('td', { class: 'num' }, amountText(r)),
       el('td', { class: 'muted card' }, cardText(r)),
       el('td', { class: 'muted date' }, formatDate(r.startedAt)),
-      el('td', { class: 'edit' }, el('button', { type: 'button', class: 'link', 'aria-label': `${r.site} 수정`, onclick: () => openEditor(r) }, '수정')));
+      el('td', { class: 'edit' }, el('button', { type: 'button', class: 'link', 'data-id': r.id, 'aria-label': `${r.site} 수정`, onclick: () => openEditor(r) }, '수정')));
   }
 
   function matchesSearch(r, q) {
@@ -98,14 +99,45 @@
     const visible = records
       .filter((r) => (filter === 'all' || r.kind === filter) && matchesSearch(r, q))
       .sort((a, b) => b.createdAt - a.createdAt);
+    const keepId = focusedRowId();
     $('rows').replaceChildren(...visible.map(renderRow));
+    restoreRowFocus(keepId);
     $('empty').hidden = visible.length > 0;
     $('ledger-count').textContent = String(visible.length);
   }
 
+  const focusedRowId = () => {
+    const a = document.activeElement;
+    return a && $('rows').contains(a) && a.dataset.id ? a.dataset.id : null;
+  };
+
+  // 줄을 다시 그리면 포커스가 있던 "수정" 버튼이 사라져 포커스가 body로 떨어진다. 같은 기록의 새 버튼으로 옮긴다.
+  // 저장 뒤 창을 닫을 때(크롬이 사라진 옛 버튼으로 돌려줌)도 pendingFocusId로 같은 일을 한다. 창이 열려 있으면 건드리지 않는다.
+  function restoreRowFocus(keepId = null) {
+    const id = keepId || pendingFocusId;
+    if (!id || $('editor').open) return;
+    const lost = document.activeElement === document.body || $('editor').contains(document.activeElement);
+    const again = lost && [...$('rows').querySelectorAll('button[data-id]')].find((b) => b.dataset.id === id);
+    if (!again) return;
+    again.focus();
+    pendingFocusId = null;
+  }
+
+  // 저장소 응답이 뒤 스크립트(home-page.js 등)가 듣기 전에 오면 첫 알림을 놓친다 → 문서를 다 읽은 뒤 한 번 보낸다.
+  let announceQueued = false;
+  function announceRendered() {
+    if (document.readyState !== 'loading') {
+      document.dispatchEvent(new Event('records-rendered'));
+      return;
+    }
+    if (announceQueued) return;
+    announceQueued = true;
+    document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('records-rendered')), { once: true });
+  }
+
   function render() {
     renderRows();
-    document.dispatchEvent(new Event('records-rendered'));
+    announceRendered();
   }
 
   const toDateInput = (ts) => {
@@ -183,6 +215,7 @@
   function openEditor(record, prefill = null) {
     const r = record || L.createRecord({ kind: 'subscription', cycle: 'monthly', currency: 'KRW', ...(prefill && prefill.fields) });
     editingId = record ? record.id : null;
+    pendingFocusId = null;
     const f = form().elements;
     form().reset();
     f.site.value = r.site;
@@ -254,8 +287,9 @@
       && !knownCards().some((c) => c.last4 === record.card.last4);
     await S.upsertRecord(record);
     editingId = record.id; // 아래 카드 저장이 실패해 다시 눌러도 기록이 두 번 생기지 않게
+    pendingFocusId = existing ? record.id : null;
     $('editor').close();
-    toast(existing ? '저장했어요.' : `${record.site} 기록을 추가했어요.`);
+    toast(`${serviceName(record.site)} 기록을 ${existing ? '저장' : '추가'}했어요.`);
     // 새로 입력한 카드는 다음부터 고르기만 하면 되게 "내 카드"에도 넣는다. 실패해도 기록은 이미 저장됐다.
     if (isNewCard) await S.saveCard({ last4: record.card.last4 }).catch((err) => console.error('[결제 기록장] 카드 저장', err));
   }
@@ -263,9 +297,12 @@
   // 삭제는 묻지 않고 바로 하고, 토스트의 "되돌리기"로 살린다.
   async function removeRecord(record) {
     await S.deleteRecord(record.id);
-    toast(`${record.site} 기록을 지웠어요.`, {
+    const name = serviceName(record.site);
+    toast(`${name} 기록을 지웠어요.`, {
       actionLabel: '되돌리기',
-      onAction: () => S.upsertRecord(record).catch(showError),
+      onAction: () => S.upsertRecord(record),
+      doneMessage: `${name} 기록을 되돌렸어요.`,
+      onError: showError,
     });
   }
 
@@ -319,6 +356,8 @@
   $('editor-form').addEventListener('submit', (e) => saveEditor(e).catch(showError));
   $('delete-btn').addEventListener('click', () => deleteEditing().catch(showError));
   $('cancel-btn').addEventListener('click', () => $('editor').close());
+  // 창이 열린 채로 줄을 먼저 다시 그린 경우는 닫힐 때 옮긴다.
+  $('editor').addEventListener('close', () => restoreRowFocus());
 
   function showError(err) {
     console.error('[결제 기록장]', err);

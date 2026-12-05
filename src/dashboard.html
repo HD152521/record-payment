@@ -98,7 +98,7 @@
           <ul class="pending-list" id="pending-list"></ul>
         </section>
         <ul class="todo-list" id="todo-more"></ul>
-        <p class="tile-empty" id="todo-empty" hidden>지금은 챙길 일이 없어요. 체험 종료·확인할 기록·카드 안 정한 기록이 생기면 여기에 모아 드려요.</p>
+        <p class="tile-empty" id="todo-empty" hidden>지금은 없어요. 확인할 기록·끝나 가는 체험이 생기면 모아 드려요.</p>
       </section>
 
       <section class="tile cats" aria-labelledby="cats-h">
@@ -241,10 +241,11 @@
     <form class="setting" id="budget-form">
       <div>
         <h2>월 예산</h2>
-        <p class="muted">구독·일회성·서버 사용료를 합친 이번 달 돈이 예산의 80%를 넘으면 주의, 넘으면 초과로 보여 드려요. 비우면 꺼져요.</p>
+        <p class="muted">이번 달 나갈 돈이 예산의 80%를 넘으면 주의로 보여 드려요. 비우면 꺼져요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">구독·일회성·서버 사용료를 합쳐서 봐요. 예산을 넘으면 초과로 보여 드려요.</p></details>
       </div>
       <div class="setting-ctl">
-        <label><span class="sr-only">월 예산(원)</span><input name="budget" type="number" min="0" step="1000" inputmode="numeric" placeholder="예: 300000"></label>
+        <label><span class="sr-only">월 예산(원)</span><input name="budget" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 300,000"></label>
         <span class="unit">원</span>
         <button type="submit" class="btn ghost small">저장</button>
       </div>
@@ -253,7 +254,8 @@
     <form class="setting" id="remind-form">
       <div>
         <h2>결제 알림</h2>
-        <p class="muted">구독 결제일과 무료 체험이 끝나는 날을 미리 알려 드려요. 매일 아침 9시, 또는 브라우저를 켤 때 확인해요.</p>
+        <p class="muted">구독 결제일과 무료 체험이 끝나는 날을 미리 알려 드려요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">매일 아침 9시, 또는 브라우저를 켤 때 확인해요.</p></details>
       </div>
       <div class="setting-ctl">
         <label class="switch"><input type="checkbox" name="enabled"> 알림 받기</label>
@@ -269,7 +271,8 @@
     <section class="setting">
       <div>
         <h2>백업과 복원</h2>
-        <p class="muted">기록·카드·설정을 파일로 받아 두거나 다른 컴퓨터로 옮길 수 있어요. 사용료 연결 키는 파일에 넣지 않아요. 옮긴 뒤 다시 연결해 주세요.</p>
+        <p class="muted">기록·카드·설정을 파일로 받아 둬요. 연결 키는 파일에 넣지 않아요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">다른 컴퓨터로 옮길 때도 써요. 옮긴 뒤 서버·API는 다시 연결해 주세요.</p></details>
       </div>
       <div class="setting-ctl">
         <button type="button" class="btn ghost small" id="backup-btn">백업 파일 받기</button>
@@ -280,7 +283,8 @@
     <section class="setting" aria-labelledby="sync-h">
       <div>
         <h2 id="sync-h">크롬 동기화</h2>
-        <p class="muted">같은 구글 계정으로 크롬 동기화를 켠 기기끼리 기록·카드·설정을 맞춰요. 켜면 이 내용이 크롬 동기화를 통해 구글에 저장돼요. 사용료 연결 키는 보내지 않아요. 용량은 약 100KB라 기록이 많으면 다 올라가지 않을 수 있어요. 꺼도 이미 올라간 사본은 남아요.</p>
+        <p class="muted">기록·카드·설정을 구글 계정에 올려 기기끼리 맞춰요. 연결 키는 보내지 않아요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">크롬 동기화를 켠 같은 구글 계정 기기끼리만 맞아요. 용량은 약 100KB라 기록이 많으면 다 올라가지 않을 수 있어요. 꺼도 이미 올라간 사본은 남아요.</p></details>
         <p class="status" id="sync-status" role="status"></p>
       </div>
       <div class="setting-ctl">
@@ -292,7 +296,8 @@
     <section class="setting" aria-labelledby="stmt-h">
       <div>
         <h2 id="stmt-h">카드 이용내역 가져오기</h2>
-        <p class="muted">카드사에서 받은 이용내역 CSV를 고르면, 매달·매년 반복되는 결제를 구독 후보로 찾아 "확인할 기록"에 넣어요. 엑셀(xlsx)은 CSV로 저장해서 올려 주세요. 파일은 이 브라우저 안에서만 읽고 저장하지 않아요. 후보만 남아요.</p>
+        <p class="muted">카드사 이용내역 CSV에서 구독 후보를 찾아요. 파일은 저장하지 않아요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">매달·매년 반복되는 결제를 찾아 "확인할 기록"에 넣어요. 파일은 이 브라우저 안에서만 읽고, 후보만 남아요. 엑셀(xlsx)은 CSV로 저장해서 올려 주세요.</p></details>
       </div>
       <div class="setting-ctl">
         <label class="btn ghost small file-btn">이용내역 파일 고르기<input type="file" id="stmt-file" accept=".csv,.tsv,.txt,text/csv" class="sr-only"></label>
@@ -303,7 +308,8 @@
     <section class="setting data-zone" aria-labelledby="data-h">
       <div>
         <h2 id="data-h">모든 데이터 지우기</h2>
-        <p class="muted">이 기기의 기록·카드·연결 키를 지워요. 크롬 동기화에 올라간 사본이 있으면 그것도 지우고, 다른 기기의 동기화는 꺼져요. 다른 기기에 저장된 기록은 남아요.</p>
+        <p class="muted">이 기기의 기록·카드·연결 키와 동기화 사본을 지워요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">다른 기기의 동기화는 꺼지지만, 그 기기에 저장된 기록은 남아요.</p></details>
       </div>
       <div class="setting-ctl">
         <button type="button" class="btn danger" id="wipe-btn">모든 데이터 지우기</button>

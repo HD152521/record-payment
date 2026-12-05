@@ -13,6 +13,12 @@ test('formatMoney labels currencies other than KRW and USD', () => {
   assert.equal(L.formatMoney(9900, 'KRW'), '9,900원');
 });
 
+test('formatMoney: 달러도 세 자리마다 쉼표', () => {
+  assert.equal(L.formatMoney(12345.67, 'USD'), '$12,345.67');
+  assert.equal(L.formatMoney(20, 'USD'), '$20.00');
+  assert.equal(L.formatMoney(999.5, 'USD'), '$999.50');
+});
+
 test('monthlyEquivalent converts yearly and ignores canceled or one-time', () => {
   assert.equal(L.monthlyEquivalent(sub({ cycle: 'yearly', amount: 120000 })), 10000);
   assert.equal(L.monthlyEquivalent(sub({ status: 'canceled' })), 0);

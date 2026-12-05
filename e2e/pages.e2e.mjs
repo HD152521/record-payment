@@ -24,7 +24,9 @@ const errors = [];
 // 날짜는 오늘 기준으로 만든다: 넷플릭스는 5달 전부터 매달, 일회성은 2달 전, 지난달 서버 사용료 $30
 const seed = await worker.evaluate(() => {
   const now = new Date();
-  const monthsAgo = (n, d = 5) => new Date(now.getFullYear(), now.getMonth() - n, d).getTime();
+  // 결제일은 내일(28일 넘으면 1일)로 둬서 '곧 나갈 돈' 목록이 날짜와 상관없이 늘 차 있게 한다
+  const payDay = now.getDate() < 28 ? now.getDate() + 1 : 1;
+  const monthsAgo = (n, d = payDay) => new Date(now.getFullYear(), now.getMonth() - n, d).getTime();
   const pad = (n) => String(n).padStart(2, '0');
   const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const base = { card: null, pg: null, trial: false, status: 'active', canceledAt: null, note: '', review: 'confirmed', userEdited: true, evidence: [] };
@@ -51,6 +53,18 @@ try {
   await dash.waitForFunction(() => document.querySelector('#monthly-total').textContent === '13,500원');
   // 지난달: 넷플릭스 13,500 + 서버 $30 × 1,400 = 55,500 → 이번 달이 42,000원 적다
   await dash.waitForFunction(() => /지난달\(55,500원\)보다 42,000원 적어요/.test(document.querySelector('#month-delta').textContent));
+
+  // 1-0) 예산이 없으면 예산 칸은 한 줄 + "예산 정하기", 짙은 칸이 줄을 다 쓴다. 챙길 일(확인 대기 1건)은 그대로 펼친다
+  const emptyBox = await dash.evaluate(() => {
+    const h = (s) => document.querySelector(s).getBoundingClientRect();
+    return { budgetH: h('#budget').height, heroW: h('.hero').width, bentoW: h('.bento').width, todoH: h('.todo').height };
+  });
+  assert.ok(emptyBox.budgetH < 80, `예산 없음은 한 줄 높이: ${emptyBox.budgetH}`);
+  assert.ok(emptyBox.heroW > emptyBox.bentoW - 2, '예산이 한 줄이면 짙은 칸이 가로를 다 쓴다');
+  assert.ok(emptyBox.todoH > 80, '챙길 일이 있으면 펼친다');
+  assert.equal(await dash.isVisible('#budget-ring'), false);
+  assert.equal(await dash.textContent('#budget-edit'), '예산 정하기');
+  assert.equal(await dash.isVisible('#budget-edit'), true);
 
   // 1-1) 움직임을 켠 사람: 금액은 0에서 올라가 같은 값에서 멈추고, 곧 나갈 돈 목록은 차례로 나타난다
   await dash.emulateMedia({ reducedMotion: 'no-preference' });
@@ -84,6 +98,19 @@ try {
   await dash.screenshot({ path: path.join(SHOT_DIR, 'trends.png'), fullPage: true });
   await dash.click('#trend-table-btn');
   assert.equal(await dash.locator('#trend-table tbody tr').count(), 12);
+  // 2-a) 폰 폭(375px) 12개월: 달 이름이 서로 겹치지 않게 한 칸 걸러 달고, 이번 달 이름은 늘 보인다
+  await dash.setViewportSize({ width: 375, height: 800 });
+  await dash.waitForFunction(() => document.querySelector('#trend-chart svg').getAttribute('width') < 400);
+  const months = await dash.evaluate(() => [...document.querySelectorAll('#trend-chart text.month')].map((t) => {
+    const r = t.getBoundingClientRect();
+    return { left: r.left, right: r.right, current: t.classList.contains('current') };
+  }));
+  assert.ok(months.length >= 6 && months.length < 12, `좁은 폭은 달 이름을 걸러 단다: ${months.length}`);
+  assert.ok(months.some((m) => m.current), '이번 달 이름은 남는다');
+  months.slice(1).forEach((m, i) => assert.ok(m.left >= months[i].right, `달 이름 겹침: ${i}`));
+  assert.equal(await dash.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, '폰 폭에서 가로 스크롤 없음');
+  await dash.setViewportSize({ width: 1280, height: 900 });
+  await dash.waitForFunction(() => document.querySelectorAll('#trend-chart text.month').length === 12);
   await dash.click('#trend-range button[data-months="6"]');
   await dash.waitForFunction(() => document.querySelectorAll('#trend-chart .bar').length === 6);
   assert.match(await dash.textContent('#top-list li:first-child'), /netflix\.com.*81,000원/);
@@ -120,12 +147,37 @@ try {
 
   // 3) 예산: 이번 달 13,500원인데 예산 10,000원이면 초과
   await dash.click('#tabs a[data-page=settings]');
-  await dash.fill('#budget-form [name=budget]', '10000');
+  // 설정 설명은 한 줄만 보이고 나머지는 "자세히"에 접힌다. 개인정보 핵심은 접히지 않는다
+  const desc = await dash.$$eval('#page-settings .setting > div:first-child', (ds) => ds
+    .filter((d) => d.querySelector('h2'))
+    .map((d) => ({ line: d.querySelector(':scope > p.muted').textContent, closed: !d.querySelector('details.setting-more')?.open })));
+  assert.ok(desc.length >= 6 && desc.every((d) => d.closed), '자세히는 처음에 닫혀 있다');
+  assert.ok(desc.every((d) => d.line.length <= 45), `설명은 한 줄 길이: ${desc.map((d) => d.line.length)}`);
+  assert.equal(await dash.isVisible('#sync-h ~ details p'), false);
+  assert.match(await dash.textContent('#sync-h + p'), /연결 키는 보내지 않아요/);
+  assert.match(await dash.textContent('#stmt-h + p'), /저장하지 않아요/);
+  await dash.click('#sync-h ~ details summary');
+  assert.equal(await dash.isVisible('#sync-h ~ details p'), true, '자세히를 누르면 펼쳐진다');
+  assert.match(await dash.textContent('#sync-h ~ details p'), /100KB/);
+  const budgetInput = '#budget-form [name=budget]';
+  // 치는 동안 쉼표가 붙고, 숫자 아닌 글자는 버리고, 커서는 친 자리 뒤에 남는다
+  await dash.fill(budgetInput, '');
+  await dash.type(budgetInput, '1a0원0,00');
+  assert.equal(await dash.inputValue(budgetInput), '10,000');
+  await dash.press(budgetInput, 'Home');
+  await dash.press(budgetInput, 'ArrowRight');
+  await dash.keyboard.type('5');
+  assert.equal(await dash.inputValue(budgetInput), '150,000');
+  assert.equal(await dash.$eval(budgetInput, (i) => i.selectionStart), 2, '가운데에 쳐도 커서가 끝으로 튀지 않는다');
+  await dash.fill(budgetInput, '10000');
+  assert.equal(await dash.inputValue(budgetInput), '10,000');
   await dash.click('#budget-form button[type=submit]');
   await dash.waitForFunction(() => /10,000원/.test((document.querySelector('#toaster')?.textContent || '')));
   await dash.click('#tabs a[data-page=home]');
   await dash.waitForFunction(() => document.querySelector('#budget').dataset.level === 'over');
   assert.match(await dash.textContent('#budget-text'), /예산을 넘었어요.*3,500원 더/);
+  // 탭을 바꾼 직후엔 화면이 아직 안 떠 있을 수 있다 → 보일 때까지 기다린다(안 보이면 시간 초과로 실패)
+  await dash.waitForSelector('#budget-ring', { state: 'visible' });
 
   assert.equal(await dash.isVisible('#sync-now'), false, '동기화를 안 켰으면 "지금 맞추기"는 숨긴다');
 
@@ -134,8 +186,11 @@ try {
   await dash.selectOption('#remind-form [name=daysBefore]', '3');
   await dash.check('#remind-form [name=enabled]');
   await dash.waitForFunction(() => /알림을 켰어요/.test((document.querySelector('#toaster')?.textContent || '')));
+  assert.equal(await dash.textContent('#toaster'), '결제 알림을 켰어요.', '알림 문구는 한 문장');
   const settings = await worker.evaluate(() => chrome.storage.local.get('settings').then((s) => s.settings));
   assert.deepEqual({ budgetKRW: settings.budgetKRW, remind: settings.remind }, { budgetKRW: 10000, remind: { enabled: true, daysBefore: 3 } });
+  await dash.reload();
+  await dash.waitForFunction(() => document.querySelector('#budget-form [name=budget]').value === '10,000');
 
   // 5) 백업 받기 → 기록을 비운 뒤 파일에서 가져오기 → 돌아온다. 연결 키는 파일에 없다
   await worker.evaluate(() => chrome.storage.local.set({ cloudAccounts: [{ id: 'a1', credentials: { secretAccessKey: 'SECRET-SHOULD-NOT-LEAK' } }] }));
@@ -148,6 +203,7 @@ try {
   await dash.setInputFiles('#restore-file', file);
   await dash.click('.confirm-dialog [data-confirm=yes]');
   await dash.waitForFunction(() => /기록 3개/.test((document.querySelector('#toaster')?.textContent || '')));
+  assert.match(await dash.textContent('#toaster'), /^기록 3개, 카드 \d+장을 가져왔어요\.$/);
   const restored = await worker.evaluate(() => chrome.storage.local.get('records').then((s) => s.records.map((r) => r.id).sort()));
   assert.deepEqual(restored, ['macbook', 'netflix', 'pending']);
   assert.equal(await dash.evaluate(() => document.querySelector('#toaster').matches(':popover-open')), true, '안내는 토스트로 뜬다');

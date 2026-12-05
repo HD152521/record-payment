@@ -33,7 +33,20 @@
     return { paidKRW, dueKRW, totalKRW: paidKRW + dueKRW, unconverted: L.krwTotal(s.thisMonth, usdKrw).unconverted };
   }
 
-  const api = { cloudParts, monthForecast };
+  /**
+   * 팝업의 서버·API 한 줄. 지금과 월말 예상이 화면에서 같은 글자면 한 번만 쓴다.
+   * @param {{now: number, projected: number}} cloud cloudParts 결과
+   * @param {(krw: number) => string} money 금액 글자로 바꾸는 함수
+   * @returns {string}
+   */
+  function cloudLine(cloud, money) {
+    if (!cloud.projected) return '';
+    const nowText = money(cloud.now);
+    const endText = money(cloud.projected);
+    return nowText === endText ? `서버·API 이번 달 ${endText}` : `서버·API 지금 ${nowText} → 월말 예상 ${endText}`;
+  }
+
+  const api = { cloudParts, monthForecast, cloudLine };
   root.PaymentForecast = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

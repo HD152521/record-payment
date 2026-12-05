@@ -21,6 +21,15 @@ test('shortMoney: 만 원 단위는 "1.3만", 작은 돈은 그대로, 달러는
   assert.equal(HM.shortMoney(8.75, 'USD'), '$8.75');
 });
 
+test('shortMoney: 아주 큰 돈도 좁은 칸에 들어가게 줄인다', () => {
+  assert.equal(HM.shortMoney(123456789, 'KRW'), '1.2억');
+  assert.equal(HM.shortMoney(350924006, 'KRW'), '3.5억');
+  assert.equal(HM.shortMoney(100000000, 'KRW'), '1억');
+  assert.equal(HM.shortMoney(99990000, 'KRW'), '9999만');
+  assert.equal(HM.shortMoney(1234.56, 'USD'), '$1,235');
+  assert.equal(HM.shortMoney(12345.67, 'USD'), '$1.2만');
+});
+
 test('dayStrip: 오늘부터 14칸, 결제가 있는 날엔 기록과 원화 합계, 가장 큰 날 표시', () => {
   const records = [
     sub({ id: 'a', startedAt: at(5, 27) }), // 매달 27일 → 내일

@@ -74,6 +74,12 @@ try {
   assert.equal(await dash.isVisible('#picker-cats'), false);
   assert.equal(await dash.locator('#picker-list li').count(), 0);
   assert.equal((await dash.textContent('#picker-custom')).trim(), "'없는서비스zz' 직접 추가");
+  // 폰 폭에 40자 이름: "직접 추가" 글자가 화면 밖으로 나가지 않고 줄을 바꾼다
+  await dash.setViewportSize({ width: 375, height: 800 });
+  await dash.fill('#picker-form [name=q]', '아주아주긴서비스이름테스트용구독상품프리미엄플러스패밀리요금제연간결제상');
+  const customRight = await dash.evaluate(() => document.querySelector('#picker-custom').getBoundingClientRect().right);
+  assert.ok(customRight <= 375, `직접 추가 버튼이 화면 안: ${customRight}`);
+  await dash.setViewportSize({ width: 1280, height: 900 });
   await dash.fill('#picker-form [name=q]', '');
   assert.equal(await dash.isVisible('#picker-cats'), true);
   await dash.click('#picker-cancel');
@@ -84,9 +90,11 @@ try {
   await dash.click('.picker-item:has-text("Midjourney")');
   await dash.click('#picker-submit');
   await dash.waitForFunction(() => document.querySelectorAll('#rows tr').length === 1);
+  assert.match(await dash.textContent('#toaster'), /^Midjourney 기록을 추가했어요\.되돌리기$/, '추가 알림은 서비스 이름 + 했어요 한 문장');
   await dash.click('.toast-action');
   await dash.waitForFunction(() => document.querySelectorAll('#rows tr').length === 0);
   assert.deepEqual(await stored('records'), []);
+  await dash.waitForFunction(() => /Midjourney 기록 추가를 되돌렸어요\./.test(document.querySelector('#toaster')?.textContent || ''));
 
   // 열린 시트 위에도 오류 알림이 맨 위 층(popover)으로 뜬다: "날짜 고르기"를 누르고 날짜를 비우면
   await dash.click('#add-btn');
@@ -162,6 +170,21 @@ try {
   await dash.waitForFunction(() => /참고 환율/.test(document.querySelector('#all-total').textContent));
   assert.equal(await dash.textContent('#monthly-total'), '41,500원');
   assert.doesNotMatch(await dash.textContent('#yearly-total'), /\+/);
+  // 짙은 칸 작은 글씨는 금액 중간에서 끊기지 않는다: 구절 조각마다 한 줄, 글자는 예전과 같다
+  const backTo = await dash.evaluate(() => location.hash.slice(1) || 'home');
+  await dash.click('#tabs a[data-page=home]');
+  for (const w of [1280, 1024, 375]) {
+    await dash.setViewportSize({ width: w, height: 900 });
+    const notes = await dash.evaluate(() => ['#yearly-total', '#all-total'].map((s) => {
+      const node = document.querySelector(s);
+      const lineH = parseFloat(getComputedStyle(node).lineHeight);
+      return { text: node.textContent, tall: [...node.children].filter((c) => c.getBoundingClientRect().height > lineH * 1.5).map((c) => c.textContent) };
+    }));
+    assert.match(notes[1].text, /^달러 결제 \$20\.00 포함, 1달러 [\d,]+원\(.+ 참고 환율 · 실시간 환율을 아직 못 받았어요\)$/);
+    assert.deepEqual(notes.flatMap((n) => n.tall), [], `${w}px: 조각이 두 줄로 갈라지지 않는다`);
+  }
+  await dash.setViewportSize({ width: 1280, height: 900 });
+  await dash.click(`#tabs a[data-page=${backTo}]`);
   assert.equal(await dash.isVisible('#last4-row'), false);
 
   // 5-b) Enter는 이미 담은 것을 빼지 않는다 + 줄마다 카드·결제일을 따로 정한다(안 정한 줄은 아래 공통 값)
@@ -177,6 +200,19 @@ try {
   await dash.press(q, 'Enter');
   assert.match(await dash.textContent('#picker-tray h3'), /고른 것 2개/);
   await dash.fill(q, '노션');
+  // 비어 있는 첫 결제일 칸은 아래 공통 날짜를 흐리게 보여 주고, 공통 날짜를 바꾸면 같이 바뀐다
+  const hint = () => dash.evaluate(() => {
+    const box = document.querySelector('input[aria-label="Notion 첫 결제일"]').parentElement;
+    const tip = box.querySelector('.row-date-hint');
+    return { empty: box.dataset.empty, text: tip.textContent, shown: getComputedStyle(tip).display !== 'none' };
+  });
+  const today = new Date();
+  assert.deepEqual(await hint(), { empty: 'true', text: `${today.getMonth() + 1}월 ${today.getDate()}일 (공통)`, shown: true });
+  await dash.click('#tray-dates label:has(input[value=custom])');
+  await dash.fill('#picker-form [name=trayDate]', '2025-12-30');
+  assert.equal((await hint()).text, '2025년 12월 30일 (공통)', '공통 날짜를 고르면 흐린 안내도 바뀐다');
+  await dash.click('#tray-dates label:nth-child(1)');
+  assert.match((await hint()).text, /\(공통\)$/);
   await dash.selectOption('select[aria-label="Notion 결제 카드"]', '1111');
   await dash.fill('input[aria-label="Notion 첫 결제일"]', '2026-11-20');
   await dash.dispatchEvent('input[aria-label="Notion 첫 결제일"]', 'change');

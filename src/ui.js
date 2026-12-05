@@ -86,10 +86,16 @@
   const formatTime = (ts) => new Date(ts).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
   // 화면 아래 짧은 알림. alert·confirm 대신 쓴다. 되돌리기 같은 버튼을 하나 붙일 수 있다.
-  const TOAST_MS = 5000;
-  const TOAST_MAX_MS = 12000;
-  const MS_PER_CHAR = 130; // 긴 안내는 다 읽을 수 있게 더 오래 둔다
+  // 문구는 "무엇을 했어요." 한 문장. 표시 시간은 여기서만 정한다:
+  // 짧은 문구 5초 · 되돌리기 버튼이 있으면 10초 · 긴 문구는 글자 수만큼(최대 12초).
+  const TOAST_TIMING = Object.freeze({ minMs: 5000, actionMs: 10000, maxMs: 12000, msPerChar: 130 });
+  const UNDO_FAILED = '되돌리지 못했어요. 다시 시도해 주세요.';
   let toastTimer = null;
+
+  function toastDuration(message, { hasAction = false } = {}) {
+    const readMs = Math.min(TOAST_TIMING.maxMs, Math.max(TOAST_TIMING.minMs, String(message || '').length * TOAST_TIMING.msPerChar));
+    return hasAction ? Math.max(TOAST_TIMING.actionMs, readMs) : readMs;
+  }
   const isOpen = (host) => host.matches(':popover-open');
 
   // 열린 대화상자(showModal)는 맨 위 층이라 z-index로 못 이긴다. popover로 띄워야 오류 알림이 배경 뒤에 숨지 않는다.
@@ -111,18 +117,25 @@
     if (isOpen(host)) host.hidePopover();
   }
 
-  function toast(message, { actionLabel = null, onAction = null, isError = false } = {}) {
+  // 버튼을 누르면 onAction(Promise 가능)을 하고, 끝나면 doneMessage("…을 되돌렸어요.")를 띄운다. 실패하면 onError.
+  function runAction(onAction, doneMessage, onError) {
+    dismissToast();
+    Promise.resolve().then(onAction).then(
+      () => { if (doneMessage) toast(doneMessage); },
+      (err) => (onError ? onError(err) : toast(UNDO_FAILED, { isError: true })));
+  }
+
+  function toast(message, { actionLabel = null, onAction = null, doneMessage = null, onError = null, isError = false } = {}) {
     if (typeof document === 'undefined') return;
     const host = toasterHost();
     clearTimeout(toastTimer);
     const action = actionLabel && onAction
-      ? el('button', { type: 'button', class: 'toast-action', onclick: () => { dismissToast(); onAction(); } }, actionLabel)
+      ? el('button', { type: 'button', class: 'toast-action', onclick: () => runAction(onAction, doneMessage, onError) }, actionLabel)
       : null;
     host.replaceChildren(el('div', { class: `toast${isError ? ' is-error' : ''}` }, el('span', {}, message), action));
     if (isOpen(host)) host.hidePopover(); // 새로 연 대화상자보다 위로 다시 올린다
     host.showPopover();
-    const readMs = Math.min(TOAST_MAX_MS, Math.max(TOAST_MS, message.length * MS_PER_CHAR));
-    toastTimer = setTimeout(dismissToast, action ? TOAST_MS * 2 : readMs);
+    toastTimer = setTimeout(dismissToast, toastDuration(message, { hasAction: Boolean(action) }));
   }
 
   // "모든 데이터 지우기"를 다른 탭에서 해도, 이 탭의 "되돌리기"가 지운 기록을 되살리지 않게 닫는다.
@@ -165,7 +178,7 @@
     });
   }
 
-  root.PaymentUI = { el, confirmDialog, brandAvatar, recordAvatar, serviceName, siteInitial, ddayText, formatTotals, amountText, kindBadge, formatDate, formatTime, cloudOverview, toast, dismissToast, radioChip, checkedValue, checkRadio,
+  root.PaymentUI = { el, confirmDialog, brandAvatar, recordAvatar, serviceName, siteInitial, ddayText, formatTotals, amountText, kindBadge, formatDate, formatTime, cloudOverview, toast, toastDuration, TOAST_TIMING, dismissToast, radioChip, checkedValue, checkRadio,
     FALLBACK_USD_KRW, FALLBACK_FX_AS_OF, withFallbackFx,
   };
 })(globalThis);
