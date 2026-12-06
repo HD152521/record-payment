@@ -6,7 +6,8 @@
   const MONTH_FACTOR = { monthly: 1, yearly: 1 / 12, weekly: 52 / 12 };
   const MAX_EVIDENCE = 8;
   const MAX_CYCLE_STEPS = 2000;
-  const UPCOMING_DAYS = 30;
+  // 월 결제 사이는 길어야 31일(달력 날짜)이라, 월 구독의 다음 결제 한 번은 달 길이와 상관없이 늘 든다
+  const UPCOMING_DAYS = 31;
   const SOON_DAYS = 7;
   const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -112,6 +113,12 @@
     return null;
   }
 
+  /** 쓰는 중인 구독들 가운데 가장 가까운 다음 결제일(ms). 없으면 null. */
+  function earliestCharge(records, now) {
+    const times = records.map((r) => nextChargeDate(r, now)).filter(Boolean).map((d) => d.getTime());
+    return times.length ? Math.min(...times) : null;
+  }
+
   function sumByCurrency(records, valueOf) {
     return records.reduce((acc, r) => {
       const v = valueOf(r);
@@ -131,7 +138,7 @@
   function upcomingOf(subs, now) {
     return subs
       .map((record) => ({ record, date: nextChargeDate(record, now) }))
-      .filter(({ date }) => date && date.getTime() - now <= UPCOMING_DAYS * DAY_MS)
+      .filter(({ date }) => date && daysUntil(date, now) <= UPCOMING_DAYS)
       .map((u) => ({ ...u, isTrialEnd: Boolean(u.record.trial) && sameDay(u.date, u.record.startedAt) }))
       .sort((a, b) => a.date - b.date);
   }
@@ -195,6 +202,7 @@
       pending: records.filter((r) => !isConfirmed(r) && (r.kind === 'subscription' || r.kind === 'one_time')),
       covered: confirmed.filter(isCovered),
       upcoming,
+      nextCharge: earliestCharge(subs, now),
     };
   }
 
@@ -305,8 +313,7 @@
 
   function monthPart(mine, now) {
     const s = summarize(mine, now);
-    const next = mine.filter(isActiveSubscription).map((r) => nextChargeDate(r, now)).filter(Boolean).sort((a, b) => a - b)[0];
-    return { paid: s.paidThisMonth, due: s.dueThisMonth, thisMonth: s.thisMonth, records: mine, nextCharge: next ? next.getTime() : null };
+    return { paid: s.paidThisMonth, due: s.dueThisMonth, thisMonth: s.thisMonth, records: mine, nextCharge: earliestCharge(mine, now) };
   }
 
   /**

@@ -44,7 +44,7 @@
 }
 .hero-main, .hero-chart { position: relative; z-index: 1; min-width: 0; }
 .hero .eyebrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; font-size: 12px; font-weight: 500; color: var(--night-ink); letter-spacing: 0; }
-.hero .pill { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--night-2); color: #c9ced6; }
+.hero .pill { font-size: 12px; padding: 1px 6px; border-radius: 4px; background: var(--night-2); color: #c9ced6; }
 .big { margin: 6px 0; font-size: 36px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #fff; overflow-wrap: anywhere; }
 /* 이 화면에서 가장 중요한 숫자 한 곳만 라임으로 */
 #monthly-total { color: var(--night-highlight); }
@@ -59,13 +59,13 @@
 .kind-mix li { display: grid; grid-template-columns: 8px 1fr auto; gap: 8px; align-items: center; font-size: 12px; color: var(--night-ink); }
 .kind-mix i { width: 8px; height: 8px; border-radius: 2px; }
 .kind-mix b { color: #fff; font-weight: 600; }
-.hero-note { margin: 12px 0 0; font-size: 11px; line-height: 1.55; color: var(--night-ink-2); word-break: keep-all; }
+.hero-note { margin: 12px 0 0; font-size: 12px; line-height: 1.55; color: var(--night-ink-2); word-break: keep-all; }
 /* 금액·구절은 한 덩어리로(칸보다 길 때만 덩어리 안에서 띄어쓰기 단위로 줄바꿈) */
 .hero-note > span { display: inline-block; max-width: 100%; }
 .hero-note + .hero-note { margin-top: 4px; }
 .hero-note:empty, .hero-note[hidden] { display: none; }
 .hero-chart { margin: 0; display: flex; flex-direction: column; }
-.hero-chart .legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 11px; color: var(--night-ink); }
+.hero-chart .legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--night-ink); }
 .hero-chart .legend i { display: inline-block; width: 6px; height: 6px; border-radius: 2px; margin-right: 5px; vertical-align: 1px; }
 .hero-chart .legend .avg-key { color: var(--night-ink-2); }
 .plot { flex: 1; position: relative; min-height: 150px; margin-top: 20px; border-bottom: 1px solid var(--night-line); }
@@ -76,7 +76,7 @@
 .col:not(.cur) i { filter: saturate(0.6) brightness(0.82); }
 .col.cur::after {
   content: attr(data-v); position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--h, 0%) + 4px);
-  font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap;
+  font-size: 12px; font-weight: 700; color: #fff; white-space: nowrap;
 }
 /* 이번 달은 아직 예상: 빗금 + 점선 테두리 */
 .col.forecast i {
@@ -84,10 +84,10 @@
   outline: 1px dashed rgb(255 255 255 / 0.45); outline-offset: -1px;
 }
 .avg { position: absolute; left: 0; right: 0; z-index: 2; border-top: 1px dashed #5a606c; pointer-events: none; }
-.avg span { position: absolute; left: 0; top: -9px; padding: 0 6px 0 0; font-size: 10px; line-height: 16px; color: var(--night-ink); background: var(--night); white-space: nowrap; }
+.avg span { position: absolute; left: 0; top: -9px; padding: 0 6px 0 0; font-size: 12px; line-height: 16px; color: var(--night-ink); background: var(--night); white-space: nowrap; }
 .plot-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 12px; color: var(--night-ink-2); text-align: center; }
 .xaxis { display: flex; gap: 12px; padding-top: 6px; }
-.xaxis span { flex: 1; min-width: 0; text-align: center; font-size: 11px; color: var(--night-ink-2); white-space: nowrap; }
+.xaxis span { flex: 1; min-width: 0; text-align: center; font-size: 12px; color: var(--night-ink-2); white-space: nowrap; }
 .xaxis span.on { color: #fff; font-weight: 700; }
 
 /* ── 예산 ───────────────────────────────────────────── */
@@ -108,12 +108,13 @@
 .ring-info b[hidden], .ring-label[hidden] { display: none; }
 .ring-label { font-size: 12px; color: var(--ink-faint); }
 .budget-text { margin: 0; font-size: 12px; color: var(--ink-faint); line-height: 1.6; font-variant-numeric: tabular-nums; }
+/* 상태 문구는 칸 안에 또 박스를 두지 않고 왼쪽 색선으로만 표시 */
 .budget:not([data-level="none"]) .budget-text {
-  margin-top: 8px; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; line-height: 1.5;
-  background: var(--good-soft); color: var(--good);
+  margin-top: 8px; padding: 0 0 0 8px; border-left: 3px solid currentColor; font-size: 12px; font-weight: 700; line-height: 1.5;
+  color: var(--good);
 }
-.budget[data-level="warn"] .budget-text { background: var(--warn-soft); color: var(--warn); }
-.budget[data-level="over"] .budget-text { background: var(--danger-soft); color: var(--danger); }
+.budget[data-level="warn"] .budget-text { color: var(--warn); }
+.budget[data-level="over"] .budget-text { color: var(--danger); }
 .pace { display: grid; gap: 6px; margin: auto 0 0; padding-top: 14px; border-top: 1px solid var(--rule-soft); font-size: 12px; color: var(--ink-soft); }
 .ringrow + .pace { margin-top: 14px; }
 .pace[hidden] { display: none; }
@@ -132,7 +133,7 @@
 
 /* ── 곧 나갈 돈: 2주 띠 + 목록 ─────────────────────────── */
 .strip { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; padding: 0; list-style: none; }
-.day { border-radius: 6px; padding: 6px 2px 5px; text-align: center; font-size: 10px; color: var(--ink-faint); min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.day { border-radius: 6px; padding: 6px 2px 5px; text-align: center; font-size: 12px; color: var(--ink-faint); min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
 .day b { font-size: 13px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .day.we b { color: var(--ink-faint); }
 .day.today { background: var(--night); color: #aab0ba; }
@@ -141,7 +142,7 @@
 .day.big { background: var(--accent-soft); }
 .day .avatar { width: 16px; height: 16px; border-radius: 4px; font-size: 9px; background: transparent; }
 .day .avatar.brand.has-icon::before { width: 100%; height: 100%; }
-.day .amt { font-size: 10px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.day .amt { font-size: 12px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .day.big .amt { color: var(--accent); }
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows .row { display: flex; align-items: center; gap: 12px; padding: 9px 4px; border-top: 1px solid var(--rule-soft); border-radius: 6px; transition: background var(--duration) var(--ease); }
@@ -150,7 +151,7 @@
 .row .t b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .t span { display: block; font-size: 12px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row .amt { flex: none; font-weight: 700; font-size: 13px; min-width: 76px; text-align: right; }
-.row .amt small { display: block; font-size: 11px; color: var(--ink-faint); font-weight: 500; }
+.row .amt small { display: block; font-size: 12px; color: var(--ink-faint); font-weight: 500; }
 
 /* ── 챙길 일 ───────────────────────────────────────── */
 .todo-list { list-style: none; margin: 0; padding: 0; }
@@ -168,13 +169,14 @@
 .todo h2 .count[hidden] { display: none; }
 .pending[hidden] { display: none; }
 .todo-list:empty + .pending > .todo-row { border-top: 0; padding-top: 2px; }
-.pending-list { list-style: none; margin: 0 0 4px 36px; padding: 0; display: grid; gap: 2px; }
-.pending-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 8px; border-radius: 7px; background: var(--paper-sunk); }
+/* 찾은 결제는 회색 박스 대신 왼쪽 선과 들여쓰기로 묶는다 */
+.pending-list { list-style: none; margin: 0 0 4px 36px; padding: 0 0 0 10px; display: grid; border-left: 2px solid var(--rule-strong); }
+.pending-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; }
+.pending-list li + li { border-top: 1px solid var(--rule-soft); }
 .pending-list .avatar { width: 22px; height: 22px; border-radius: 6px; font-size: 10px; }
 .pending-list .what { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-.pending-list .what small { font-weight: 400; color: var(--ink-faint); font-size: 11px; }
+.pending-list .what small { font-weight: 400; color: var(--ink-faint); font-size: 12px; }
 .pending-list .acts { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
-.pending-list .btn.soft { background: var(--paper-raised); }
 .pending-list .btn.link { padding: 3px 5px; }
 
 /* ── 어디에 쓰나 ─────────────────────────────────────── */
@@ -206,7 +208,7 @@
 .cc.is-none .plate, .cc.is-unregistered .plate { background: var(--paper-raised); border: 1px dashed var(--ink-faint); color: var(--ink-faint); }
 .cc .t { min-width: 0; }
 .cc .t b { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cc .t > span:not(.bar) { display: block; font-size: 11px; color: var(--ink-faint); }
+.cc .t > span:not(.bar) { display: block; font-size: 12px; color: var(--ink-faint); }
 .cc .bar { display: block; height: 4px; border-radius: 2px; background: var(--paper-sunk); margin-top: 5px; overflow: hidden; }
 .cc .bar i { display: block; height: 100%; background: var(--ink-soft); border-radius: 2px; }
 .cc.is-none .bar i { background: var(--rule-strong); }

@@ -101,3 +101,33 @@ test('확인된 서비스 목록 하나만 고치면 베타 표시가 사라진�
 test('베타 문의 링크는 GitHub 이슈 주소다', () => {
   assert.match(K.FEEDBACK_URL, /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues/);
 });
+
+test('matchPlanIndex finds the plan with the same amount, currency and cycle', () => {
+  const item = { plans: [
+    { name: 'Plus', amount: 20, currency: 'USD', cycle: 'monthly' },
+    { name: 'Pro', amount: 200, currency: 'USD', cycle: 'monthly' },
+    { name: 'Pro Yearly', amount: 200, currency: 'USD', cycle: 'yearly' },
+  ] };
+  assert.equal(K.matchPlanIndex(item, { amount: 200, currency: 'USD', cycle: 'monthly' }), 1);
+  assert.equal(K.matchPlanIndex(item, { amount: 200, currency: 'USD', cycle: 'yearly' }), 2);
+  assert.equal(K.matchPlanIndex(item, { amount: '20', currency: 'USD', cycle: 'monthly' }), 0);
+});
+
+test('matchPlanIndex returns null when nothing matches or there are no plans', () => {
+  const item = { plans: [{ name: 'Plus', amount: 20, currency: 'USD', cycle: 'monthly' }] };
+  assert.equal(K.matchPlanIndex(item, { amount: 20, currency: 'KRW', cycle: 'monthly' }), null);
+  assert.equal(K.matchPlanIndex(item, { amount: 21, currency: 'USD', cycle: 'monthly' }), null);
+  assert.equal(K.matchPlanIndex(item, { amount: null, currency: 'USD', cycle: 'monthly' }), null);
+  assert.equal(K.matchPlanIndex({ plans: [] }, { amount: 20, currency: 'USD', cycle: 'monthly' }), null);
+  assert.equal(K.matchPlanIndex(null, { amount: 20, currency: 'USD', cycle: 'monthly' }), null);
+  assert.equal(K.matchPlanIndex(item, null), null);
+});
+
+test('matchPlanIndex prefers the plan whose name is the memo when several match', () => {
+  const item = { plans: [
+    { name: 'A', amount: 10, currency: 'USD', cycle: 'monthly' },
+    { name: 'B', amount: 10, currency: 'USD', cycle: 'monthly' },
+  ] };
+  assert.equal(K.matchPlanIndex(item, { amount: 10, currency: 'USD', cycle: 'monthly', note: 'B' }), 1);
+  assert.equal(K.matchPlanIndex(item, { amount: 10, currency: 'USD', cycle: 'monthly', note: '' }), 0);
+});

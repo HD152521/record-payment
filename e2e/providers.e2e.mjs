@@ -152,9 +152,14 @@ try {
   assert.equal(await dash.isVisible('#cloud-prefill-note'), true);
   await dash.click('.provider-grid label:has(input[value=github])');
   assert.equal((await openedBy('#cloud-open-create')).searchParams.get('plan'), 'read');
-  // GitHub 앱 ID가 비어 있는 설치본: 로그인 버튼 대신 안내만 보인다
+  // GitHub 앱 ID가 비어 있는 설치본: 로그인 줄을 통째로 숨기고 개발자용 안내도 보이지 않는다
+  assert.equal(await dash.isVisible('#gh-login-row'), false);
   assert.equal(await dash.isVisible('#gh-login'), false);
-  assert.equal(await dash.isVisible('#gh-login-missing'), true);
+  assert.doesNotMatch(await dash.innerText('#cloud-dialog'), /앱 ID|설치본/, '사용자 화면에 개발자용 안내가 보이면 안 된다');
+  // 조직 이름은 토큰 만들기 주소에 쓰이므로 2단계 버튼보다 위에 있다
+  const orgBox = await dash.locator('#cloud-form [name=ghOrg]').boundingBox();
+  const openBox = await dash.locator('#cloud-open-create').boundingBox();
+  assert.ok(orgBox && openBox && orgBox.y < openBox.y, '조직 이름 칸이 토큰 만들기 버튼 위에 있다');
   await dash.fill('#cloud-form [name=ghOrg]', 'acme');
   const ghOrgUrl = await openedBy('#cloud-open-create');
   assert.equal(ghOrgUrl.searchParams.get('target_name'), 'acme');

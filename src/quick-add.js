@@ -58,11 +58,22 @@
       entry && el('div', { class: 'picker-detail' }, planControl(entry), rowOwnControl(entry)));
   }
 
-  // ── 줄마다 카드·결제일: 정하지 않으면(undefined) 아래 공통 값을 쓴다 ─────────
+  // ── 줄마다 카드·결제일: 정하지 않으면(undefined) 아래에서 고른 값을 쓴다 ─────────
   const SHARED = '';
   const NO_CARD = 'none';
   const toInput = (ts) => new Date(ts - new Date(ts).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const cardList = () => L.cardSummary(dash().getRecords(), cards);
+  const cardLabel = (c) => (c.label.includes(c.last4) ? c.label : `${c.label} ····${c.last4}`);
+  // 카드 칸의 기본값은 아래에서 고른 카드 이름을 같이 보여 준다
+  function sharedCardText() {
+    const last4 = checkedValue(form(), 'trayCard');
+    const known = last4 && cardList().find((c) => c.last4 === last4);
+    return Q.sharedCardOption(known ? cardLabel(known) : null);
+  }
+  function refreshRowCardOptions() {
+    const text = sharedCardText();
+    $('picker-list').querySelectorAll('.row-card-shared').forEach((n) => { n.textContent = text; });
+  }
 
   function rowCardValue(p) {
     if (p.card === undefined) return SHARED;
@@ -79,7 +90,7 @@
     update(p.item.id, { startedAt: value ? new Date(`${value}T00:00:00`).getTime() : undefined });
   }
 
-  // 칸이 비면 아래 공통 날짜를 흐리게 보여 준다(date 칸은 placeholder를 못 쓴다)
+  // 칸이 비면 아래에서 고른 날짜를 흐리게 보여 준다(date 칸은 placeholder를 못 쓴다)
   const sharedDateOrNull = () => { try { return chosenDate(); } catch { return null; } };
   const syncEmpty = (input) => { input.parentElement.dataset.empty = String(!input.value); };
   function refreshRowDateHints() {
@@ -98,12 +109,12 @@
 
   function rowOwnControl(p) {
     const current = rowCardValue(p);
-    const option = (value, label) => el('option', { value, selected: value === current }, label);
+    const option = (value, label, cls) => el('option', { value, selected: value === current, class: cls }, label);
     return el('div', { class: 'row-own' },
       el('label', {}, '카드',
         el('select', { 'aria-label': `${p.item.name} 결제 카드`, onchange: (e) => onRowCard(p, e.target.value) },
-          option(SHARED, '공통 카드'),
-          ...cardList().map((c) => option(c.last4, c.label.includes(c.last4) ? c.label : `${c.label} ····${c.last4}`)),
+          option(SHARED, sharedCardText(), 'row-card-shared'),
+          ...cardList().map((c) => option(c.last4, cardLabel(c))),
           option(NO_CARD, '카드 없음'))),
       el('label', {}, '첫 결제일', rowDateInput(p)));
   }
@@ -172,7 +183,7 @@
   function renderCardChips() {
     const list = cardList();
     $('tray-cards').replaceChildren(
-      ...list.map((c) => radioChip('trayCard', c.last4, c.label.includes(c.last4) ? c.label : `${c.label} ····${c.last4}`)),
+      ...list.map((c) => radioChip('trayCard', c.last4, cardLabel(c))),
       radioChip('trayCard', '', list.length ? '선택 안 함' : '카드 없이'));
     checkRadio(form(), 'trayCard', Q.preferredCard(dash().getRecords(), cards) || '');
   }
@@ -255,6 +266,7 @@
     if (e.target.value === CUSTOM_DATE) form().elements.trayDate.focus();
     refreshRowDateHints();
   });
+  $('tray-cards').addEventListener('change', refreshRowCardOptions);
   form().elements.trayDate.addEventListener('input', refreshRowDateHints);
   form().elements.trayDate.addEventListener('change', refreshRowDateHints);
   form().addEventListener('submit', (e) => submit(e).catch(fail));

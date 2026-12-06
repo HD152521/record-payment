@@ -84,7 +84,7 @@
         </header>
         <ol class="strip" id="day-strip" aria-label="오늘부터 2주"></ol>
         <ol class="rows" id="upcoming-list"></ol>
-        <p class="tile-empty" id="upcoming-empty" hidden>30일 안에 예정된 구독 결제가 없어요.</p>
+        <p class="tile-empty" id="upcoming-empty" hidden>예정된 구독 결제가 없어요.</p>
       </section>
 
       <section class="tile todo" aria-labelledby="todo-h">
@@ -382,7 +382,7 @@
         <div class="chips choice" id="card-chips"></div>
         <label id="last4-row" class="inline-field" hidden>새 카드 끝 4자리<input name="last4" pattern="\d{4}" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="1234"></label>
       </fieldset>
-      <fieldset class="field"><legend>첫 결제일 <span class="muted">· 따로 안 정한 곳 모두</span></legend>
+      <fieldset class="field"><legend>첫 결제일</legend>
         <div class="date-row">
           <div class="chips choice" id="date-chips"></div>
           <input name="startedAt" type="date" required aria-label="첫 결제일 직접 고르기">
@@ -427,8 +427,8 @@
       <section class="tray" id="picker-tray" aria-labelledby="tray-h" hidden>
         <h3 id="tray-h">고른 것 <span class="count" id="tray-count"></span></h3>
         <p class="muted tray-names" id="tray-names"></p>
-        <fieldset class="field"><legend>결제 카드 <span class="muted">· 따로 안 정한 곳 모두</span></legend><div class="chips choice" id="tray-cards"></div></fieldset>
-        <fieldset class="field"><legend>첫 결제일 <span class="muted">· 따로 안 정한 곳 모두</span></legend>
+        <fieldset class="field"><legend>결제 카드 <span class="muted">· 위에서 따로 안 고른 것 모두에 같이 적용</span></legend><div class="chips choice" id="tray-cards"></div></fieldset>
+        <fieldset class="field"><legend>첫 결제일 <span class="muted">· 위에서 따로 안 고른 것 모두에 같이 적용</span></legend>
           <div class="date-row"><div class="chips choice" id="tray-dates"></div><input type="date" name="trayDate" aria-label="첫 결제일 직접 고르기"></div>
         </fieldset>
       </section>
@@ -489,6 +489,11 @@
 
       <section class="wizard-guide" aria-labelledby="cloud-step2">
         <p class="wizard-step" id="cloud-step2"><span class="step-no" aria-hidden="true">2</span><span id="cloud-step2-title">토큰 만들기</span></p>
+        <!-- 조직 이름은 토큰 만들기 주소(target_name)에 들어가서 버튼보다 먼저 받는다 -->
+        <fieldset data-panel="github" hidden disabled>
+          <legend class="sr-only">GitHub 조직</legend>
+          <label><span>조직 이름 <span class="muted">— 선택, 조직 사용료를 볼 때만 넣어요. 그 조직의 관리자여야 해요</span></span><input name="ghOrg" autocomplete="off" spellcheck="false" maxlength="39"></label>
+        </fieldset>
         <div class="wizard-open">
           <button type="button" class="btn" id="cloud-open-create">토큰 만들기 열기</button>
           <span class="hint" id="cloud-prefill-note" hidden>권한이 미리 채워져요. 만들기만 누르면 돼요.</span>
@@ -512,7 +517,7 @@
       <fieldset data-panel="azure" hidden disabled>
         <legend class="sr-only">Azure 연결</legend>
         <label><span>디렉터리(테넌트) ID <span class="muted">— 모르면 비워 두세요</span></span><input name="tenant" autocomplete="off" spellcheck="false" placeholder="개인 계정이라 로그인이 안 되면 여기에 입력"></label>
-        <p class="hint" id="azure-missing" hidden>이 설치본에는 Azure 앱 ID가 아직 없어요. 배포자가 README의 "Azure 앱 등록"을 마치면 쓸 수 있어요.</p>
+        <p class="hint" id="azure-missing" hidden>지금 버전에서는 Azure 로그인 연결을 쓸 수 없어요.</p>
       </fieldset>
 
       <fieldset data-panel="openai" hidden disabled>
@@ -529,10 +534,9 @@
 
       <fieldset data-panel="github" hidden disabled>
         <legend class="sr-only">GitHub 연결</legend>
-        <label><span>조직 이름 <span class="muted">— 선택, 그 조직의 관리자여야 해요. 토큰 만들기 전에 넣어요</span></span><input name="ghOrg" autocomplete="off" spellcheck="false" maxlength="39"></label>
-        <div class="gh-login">
-          <button type="button" class="btn ghost" id="gh-login" hidden>GitHub 로그인으로 연결</button>
-          <p class="hint" id="gh-login-missing" hidden>이 설치본에는 GitHub 앱 ID가 아직 없어서 로그인 연결은 못 써요. 토큰을 만들어 붙여 넣어 주세요.</p>
+        <!-- GitHub 앱 ID가 없는 설치본에서는 이 줄을 통째로 숨겨 토큰 방식만 보인다 -->
+        <div class="gh-login" id="gh-login-row" hidden>
+          <button type="button" class="btn ghost" id="gh-login">GitHub 로그인으로 연결</button>
           <div class="gh-device" id="gh-device" role="status" hidden></div>
         </div>
         <label>토큰<input name="ghToken" type="password" required autocomplete="new-password" spellcheck="false" placeholder="github_pat_..."></label>

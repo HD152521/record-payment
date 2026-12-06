@@ -15,7 +15,7 @@ body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
   display: inline-grid; place-items: center; width: 22px; height: 22px;
   border-radius: 6px; background: var(--night); color: #fff; font-size: 12px; font-weight: 700;
 }
-.tabs { display: flex; gap: 2px; min-width: 0; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 2px; min-width: 0; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 3px 32px; }
 .tabs a {
   position: relative; flex: none; padding: 5px 12px; border-radius: 6px;
   color: var(--ink-faint); font-size: 13px; font-weight: 600; text-decoration: none;
@@ -23,6 +23,8 @@ body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
 }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current="page"] { color: var(--ink); background: var(--paper-raised); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+/* 띠 오른쪽에 가려진 탭이 남았으면 끝을 흐리게 한다(router.js markMore) */
+.tabs[data-more="after"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
 .tab-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); }
 .tab-dot[hidden] { display: none; }
 .global-search { position: relative; margin-left: auto; flex: 0 1 220px; min-width: 140px; }
@@ -55,7 +57,7 @@ h2 { font-size: 13px; font-weight: 700; margin: 0 0 10px; letter-spacing: -0.01e
 .count {
   display: inline-grid; place-items: center; min-width: 18px; height: 17px; padding: 0 6px; margin-left: 6px;
   border-radius: 999px; background: var(--paper-sunk); color: var(--ink-soft);
-  font-size: 11px; font-weight: 700; vertical-align: 1px; font-variant-numeric: tabular-nums;
+  font-size: 12px; font-weight: 700; vertical-align: 1px; font-variant-numeric: tabular-nums;
 }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .link { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: none; }
@@ -89,7 +91,7 @@ h2 { font-size: 13px; font-weight: 700; margin: 0 0 10px; letter-spacing: -0.01e
 .search input:focus { outline: none; border-color: var(--accent); background: var(--paper-raised); box-shadow: var(--ring); }
 .table-wrap { position: relative; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th { text-align: left; font-size: 11px; font-weight: 600; color: var(--ink-faint); padding: 8px 8px; border-bottom: 1px solid var(--rule); }
+th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-faint); padding: 8px 8px; border-bottom: 1px solid var(--rule); }
 td { padding: 9px 8px; border-bottom: 1px solid var(--rule-soft); vertical-align: middle; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr { transition: background var(--duration) var(--ease); }
@@ -111,7 +113,7 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
 
 /* ── 달마다 그래프 ───────────────────────────────────── */
 .chart-card { position: relative; margin: 0; padding: 16px 18px 12px; overflow: hidden; }
-.mix-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 11px; }
+.mix-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 12px; }
 .mix-legend:empty { display: none; }
 .mix-legend li { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); }
 .mix-legend li::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--dot); }
@@ -120,7 +122,7 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .grid { stroke: var(--rule); stroke-dasharray: 2 4; }
 .chart .baseline { stroke: var(--rule-strong); }
-.chart text { fill: var(--ink-faint); font-size: 11px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
+.chart text { fill: var(--ink-faint); font-size: 12px; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
 .chart text.value { fill: var(--ink); font-weight: 700; }
 .chart text.month.current { fill: var(--ink); font-weight: 700; }
 .chart path { stroke: var(--paper-raised); stroke-width: 0; }
@@ -154,7 +156,7 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
 .rank li:first-child { border-top: 0; }
 .rank li::before { content: counter(rank); color: var(--ink-faint); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rank-site { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank-site small { display: block; font-weight: 400; font-size: 11px; color: var(--ink-faint); }
+.rank-site small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-faint); }
 .rank-bar { height: 4px; border-radius: 2px; background: var(--paper-sunk); overflow: hidden; }
 .rank-bar span { display: block; height: 100%; border-radius: 2px; background: var(--ink-soft); }
 .rank-amount { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -214,7 +216,7 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
 .stmt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
 .stmt-list label { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--radius-s); background: var(--paper-sunk); cursor: pointer; }
 .stmt-list input { width: 15px; height: 15px; accent-color: var(--accent); }
-.stmt-list .muted { margin-left: auto; font-size: 11px; }
+.stmt-list .muted { margin-left: auto; font-size: 12px; }
 .wipe-list { margin: 0 0 14px; padding: 10px 14px 10px 30px; background: var(--paper-sunk); border-radius: 8px; font-size: 13px; }
 .wipe-list b { font-variant-numeric: tabular-nums; }
 #wipe-dialog h2 { color: var(--danger); }

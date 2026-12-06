@@ -60,7 +60,7 @@ async function openGithub(dash) {
   await dash.click('#cloud-add');
   await dash.click('.provider-grid label:has(input[value=github])');
   assert.equal(await dash.isVisible('#gh-login'), true, '앱 ID가 있으면 로그인 버튼이 보인다');
-  assert.equal(await dash.isVisible('#gh-login-missing'), false);
+  assert.equal(await dash.isVisible('#gh-login-row'), true);
 }
 
 // 승인 전에 창을 닫으면 폴링을 멈추고 아무것도 저장하지 않는다.

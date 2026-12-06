@@ -100,6 +100,27 @@ try {
   const last = await focusLook();
   assert.match(last.name, /사용법/);
   assert.ok(last.fits, '마지막 탭이 띠 안에 보인다');
+  // 7-b) 클릭 없이 주소(설명 속 링크)로 옮겨 와도 지금 탭이 띠 안에 보이고, 오른쪽에 남은 탭이 있을 때만 끝이 흐리다
+  const tabState = () => dash.evaluate(() => {
+    const t = document.querySelector('#tabs');
+    const r = t.querySelector('[aria-current=page]').getBoundingClientRect();
+    const b = t.getBoundingClientRect();
+    return { fits: r.left >= b.left - 0.5 && r.right <= b.right + 0.5, more: t.dataset.more || '', pageX: document.documentElement.scrollWidth > document.documentElement.clientWidth };
+  });
+  for (const width of [320, 375, 768]) {
+    await dash.setViewportSize({ width, height: 700 });
+    await dash.evaluate(() => { location.hash = 'home'; });
+    await dash.waitForFunction(() => document.querySelector('#tabs').scrollLeft === 0);
+    const home = await tabState();
+    assert.equal(home.more, width < 768 ? 'after' : '', `${width}px 첫 탭: 넘칠 때만 끝이 흐리다`);
+    await dash.evaluate(() => { location.hash = 'help'; });
+    await dash.waitForFunction(() => { const t = document.querySelector('#tabs'); const r = t.querySelector('[aria-current=page]').getBoundingClientRect(); return r.right <= t.getBoundingClientRect().right + 0.5; });
+    const help = await tabState();
+    assert.ok(help.fits, `${width}px "사용법" 탭이 띠 안에 보인다`);
+    assert.equal(help.more, '', `${width}px 끝까지 오면 흐림이 없다`);
+    assert.equal(help.pageX, false, `${width}px 페이지 가로 스크롤 없음`);
+  }
+  await dash.evaluate(() => { location.hash = 'records'; });
   await dash.setViewportSize({ width: 1000, height: 560 });
 
   // 8) 창: Enter로 열고 Esc로 닫으면 연 버튼으로 포커스가 돌아온다
@@ -114,6 +135,10 @@ try {
   await dash.focus('#rows button[data-id=kb]');
   await dash.keyboard.press('Enter');
   await dash.waitForFunction(() => document.querySelector('#editor').open);
+  // 있는 기록을 열면 금액·통화·주기가 같은 요금제(넷플릭스 스탠다드 13,500원)가 골라져 있다
+  assert.equal(await dash.evaluate(() => document.querySelector('#plan-chips input:checked').value), '1');
+  // 빠른 추가용 꼬리 문구("모두에 같이 적용")는 수정 창에 없다
+  assert.equal(await dash.evaluate(() => document.querySelector('#date-chips').closest('fieldset').querySelector('legend').textContent.trim()), '첫 결제일');
   await dash.fill('#editor-form [name=amount]', '14000');
   await dash.keyboard.press('Enter');
   await dash.waitForFunction(() => !document.querySelector('#editor').open);

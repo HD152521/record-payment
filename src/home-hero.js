@@ -90,10 +90,11 @@
 
   function renderChart(months) {
     const model = HM.chartModel(months, STACK);
-    $('hero-legend').replaceChildren(
+    const hasAvg = !model.isEmpty && model.avg > 0;
+    $('hero-legend').replaceChildren(...[
       ...KINDS.map((k) => el('li', {}, el('i', { style: `background:${k.color}`, 'aria-hidden': 'true' }), k.label)),
-      el('li', { class: 'avg-key' }, '┄ 6달 평균'));
-    const avg = !model.isEmpty && model.avg > 0
+      hasAvg ? el('li', { class: 'avg-key' }, '┄ 6달 평균') : null].filter(Boolean));
+    const avg = hasAvg
       ? el('div', { class: 'avg', style: `bottom:${model.avgPct.toFixed(2)}%`, 'aria-hidden': 'true' }, el('span', {}, `평균 ${shortWon(model.avg)}`)) : null;
     const empty = model.isEmpty ? el('p', { class: 'plot-empty' }, '기록이 쌓이면 달마다 막대가 생겨요') : null;
     $('hero-plot').replaceChildren(...[avg, el('ol', { class: 'cols' }, model.bars.map(column)), empty].filter(Boolean));

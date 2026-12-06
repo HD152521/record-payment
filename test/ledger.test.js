@@ -76,8 +76,36 @@ test('곧 나갈 돈: 7일 안 결제 예정 합계(다음 달로 넘어가도 �
   ];
   const s = L.summarize(records, now);
   assert.deepEqual(s.soon, { KRW: 13500, USD: 20 });
-  assert.equal(s.upcoming.length, 3, '목록은 그대로 30일 안');
+  assert.equal(s.upcoming.length, 3, '목록은 7일 밖도 보여 준다');
   assert.deepEqual(s.upcoming.map((u) => L.daysUntil(u.date, now)), [2, 5, 17]);
+});
+
+// 오늘 추가한 월 구독의 다음 결제 한 번은 달 길이와 상관없이 늘 곧 나갈 돈 목록에 든다
+const upcomingDays = (startedAt, now, fields = {}) =>
+  L.summarize([sub({ startedAt, ...fields })], now).upcoming.map((u) => L.daysUntil(u.date, now));
+
+test('곧 나갈 돈: 오늘 시작한 월 구독은 31일 달에도 다음 결제가 목록에 든다', () => {
+  const dec5 = new Date(2026, 11, 5, 15).getTime();
+  assert.deepEqual(upcomingDays(new Date(2026, 11, 5).getTime(), dec5), [31], '12-05 → 1-05');
+  assert.deepEqual(upcomingDays(dec5, dec5), [31], '지금 시각으로 적어도 같다');
+  const jan31 = new Date(2027, 0, 31, 9).getTime();
+  assert.deepEqual(upcomingDays(new Date(2027, 0, 31).getTime(), jan31), [28], '1-31 → 2-28(말일)');
+  const feb10 = new Date(2027, 1, 10, 9).getTime();
+  assert.deepEqual(upcomingDays(new Date(2027, 1, 10).getTime(), feb10), [28], '2월에 시작 → 3-10');
+});
+
+test('곧 나갈 돈: 말일 결제가 짧은 달 뒤 31일 달로 넘어가도 목록에 든다', () => {
+  const feb28 = new Date(2027, 1, 28, 12).getTime(); // 2-28 결제 뒤
+  assert.deepEqual(upcomingDays(new Date(2027, 0, 31).getTime(), feb28), [31], '2-28 → 3-31');
+});
+
+test('곧 나갈 돈: 한 달보다 먼 결제는 목록에 없고 nextCharge 로 알려 준다', () => {
+  const dec5 = new Date(2026, 11, 5, 15).getTime();
+  const yearly = sub({ cycle: 'yearly', startedAt: new Date(2026, 2, 10).getTime() });
+  const s = L.summarize([yearly], dec5);
+  assert.equal(s.upcoming.length, 0);
+  assert.equal(s.nextCharge, new Date(2027, 2, 10).getTime());
+  assert.equal(L.summarize([], dec5).nextCharge, null);
 });
 
 test('mergeRecord upgrades kind but never downgrades it', () => {

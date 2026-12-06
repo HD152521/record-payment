@@ -27,6 +27,13 @@ try {
     const input = document.querySelector(`${f} input[name="${n}"]:checked`);
     return input ? input.value : null;
   }, [formSel, name]);
+  // 고른 것 칸의 마지막 줄(첫 결제일)이 바닥 버튼 줄 위에 있는지, 시트 자체가 스크롤되는지
+  const trayLayout = () => dash.evaluate(() => {
+    const sheet = document.querySelector('#picker');
+    const foot = sheet.querySelector('.sheet-foot').getBoundingClientRect();
+    const dates = document.querySelector('#tray-dates').getBoundingClientRect();
+    return { sheetScrolls: sheet.scrollHeight > sheet.clientHeight + 1, trayCovered: dates.bottom > foot.top + 1 };
+  });
   await dash.setViewportSize({ width: 1280, height: 900 });
   await dash.goto(`chrome-extension://${extId}/src/dashboard.html#cards`);
 
@@ -114,6 +121,12 @@ try {
   await dash.screenshot({ path: path.join(SHOT_DIR, 'picker-search.png') });
   await dash.click('.picker-item:has-text("Netflix")');
   assert.equal(await dash.textContent('#picker-submit'), '1개 추가 · 월 5,500원');
+  // 고른 줄은 박스(배경·테두리) 대신 왼쪽 색선만 — 안의 카드·날짜 칸과 박스가 겹치지 않게
+  const picked = await dash.$eval('#picker-list li:has(.picker-item[aria-pressed="true"])', (li) => {
+    const s = getComputedStyle(li);
+    return { bg: s.backgroundColor, top: s.borderTopWidth, left: s.borderLeftWidth };
+  });
+  assert.deepEqual(picked, { bg: 'rgba(0, 0, 0, 0)', top: '0px', left: '3px' }, '고른 줄은 왼쪽 색선만');
   await dash.click('#picker-list li:has-text("Netflix") label:has(input[name=plan-netflix][value="1"])');
   await dash.fill('#picker-form [name=q]', '');
   await dash.click('#picker-cats button:has-text("AI")');
@@ -122,6 +135,8 @@ try {
   assert.equal(await dash.textContent('#picker-submit'), '2개 추가 · 월 41,500원');
   assert.equal(await checked('#picker-form', 'trayCard'), '4242', '카드가 하나면 미리 고른다');
   await dash.screenshot({ path: path.join(SHOT_DIR, 'picker-tray.png') });
+  // 넓은 화면: 시트는 스크롤하지 않고, 고른 것 칸 전체가 바닥 버튼 위에 보인다
+  assert.deepEqual(await trayLayout(), { sheetScrolls: false, trayCovered: false });
   await dash.click('#picker-submit');
   await dash.waitForFunction(() => document.querySelectorAll('#rows tr').length === 2);
   const added = await stored('records');
@@ -187,7 +202,7 @@ try {
   await dash.click(`#tabs a[data-page=${backTo}]`);
   assert.equal(await dash.isVisible('#last4-row'), false);
 
-  // 5-b) Enter는 이미 담은 것을 빼지 않는다 + 줄마다 카드·결제일을 따로 정한다(안 정한 줄은 아래 공통 값)
+  // 5-b) Enter는 이미 담은 것을 빼지 않는다 + 줄마다 카드·결제일을 따로 정한다(안 정한 줄은 아래에서 고른 값)
   const before = await stored('records');
   await dash.click('#add-btn');
   const q = '#picker-form [name=q]';
@@ -200,19 +215,27 @@ try {
   await dash.press(q, 'Enter');
   assert.match(await dash.textContent('#picker-tray h3'), /고른 것 2개/);
   await dash.fill(q, '노션');
-  // 비어 있는 첫 결제일 칸은 아래 공통 날짜를 흐리게 보여 주고, 공통 날짜를 바꾸면 같이 바뀐다
+  // 비어 있는 첫 결제일 칸은 아래에서 고른 날짜를 흐리게 보여 주고, 아래 날짜를 바꾸면 같이 바뀐다
   const hint = () => dash.evaluate(() => {
     const box = document.querySelector('input[aria-label="Notion 첫 결제일"]').parentElement;
     const tip = box.querySelector('.row-date-hint');
     return { empty: box.dataset.empty, text: tip.textContent, shown: getComputedStyle(tip).display !== 'none' };
   });
   const today = new Date();
-  assert.deepEqual(await hint(), { empty: 'true', text: `${today.getMonth() + 1}월 ${today.getDate()}일 (공통)`, shown: true });
+  assert.deepEqual(await hint(), { empty: 'true', text: `${today.getMonth() + 1}월 ${today.getDate()}일 (아래 날짜)`, shown: true });
   await dash.click('#tray-dates label:has(input[value=custom])');
   await dash.fill('#picker-form [name=trayDate]', '2025-12-30');
-  assert.equal((await hint()).text, '2025년 12월 30일 (공통)', '공통 날짜를 고르면 흐린 안내도 바뀐다');
+  assert.equal((await hint()).text, '2025년 12월 30일 (아래 날짜)', '아래 날짜를 고르면 흐린 안내도 바뀐다');
   await dash.click('#tray-dates label:nth-child(1)');
-  assert.match((await hint()).text, /\(공통\)$/);
+  assert.match((await hint()).text, /\(아래 날짜\)$/);
+  // 카드 칸의 기본값은 아래에서 고른 카드 이름을 풀어 보여 주고, 아래 카드를 바꾸면 같이 바뀐다
+  const sharedOpt = () => dash.evaluate(() => document.querySelector('select[aria-label="Notion 결제 카드"] option[value=""]').textContent);
+  await dash.click('#tray-cards label:has(input[value="4242"])');
+  assert.equal(await sharedOpt(), '아래 카드 (신한 개인 ····4242)');
+  await dash.click('#tray-cards label:has(input[value=""])');
+  assert.equal(await sharedOpt(), '아래에서 고른 카드');
+  const tails = await dash.evaluate(() => [...document.querySelectorAll('#picker-tray legend .muted')].map((n) => n.textContent));
+  assert.deepEqual(tails, ['· 위에서 따로 안 고른 것 모두에 같이 적용', '· 위에서 따로 안 고른 것 모두에 같이 적용']);
   await dash.selectOption('select[aria-label="Notion 결제 카드"]', '1111');
   await dash.fill('input[aria-label="Notion 첫 결제일"]', '2026-11-20');
   await dash.dispatchEvent('input[aria-label="Notion 첫 결제일"]', 'change');
@@ -225,7 +248,7 @@ try {
   const figma = rows.find((r) => r.site === 'figma.com');
   assert.equal(notion.card.last4, '1111');
   assert.equal(notion.startedAt, new Date(2026, 10, 20).getTime());
-  assert.equal(figma.card.last4, '4242', '따로 안 정한 줄은 공통 카드');
+  assert.equal(figma.card.last4, '4242', '따로 안 정한 줄은 아래에서 고른 카드');
   assert.notEqual(figma.startedAt, notion.startedAt);
   await worker.evaluate((r) => chrome.storage.local.set({ records: r }), before);
   await dash.waitForFunction((n) => document.querySelectorAll('#rows tr').length === n, before.length);
@@ -258,6 +281,16 @@ try {
     return { scroll: cats.scrollWidth > cats.clientWidth, outside: [...cats.children].filter((b) => b.getBoundingClientRect().right > box.right + 1).length };
   });
   assert.deepEqual(catsOverflow, { scroll: false, outside: 0 });
+  // 3개를 담아도 폰에서는 시트 하나만 스크롤하고, 끝까지 내리면 고른 것 칸이 버튼에 가리지 않는다
+  await dash.click('.picker-item:has-text("Spotify")');
+  await dash.click('.picker-item:has-text("YouTube Premium")');
+  assert.match(await dash.textContent('#picker-tray h3'), /고른 것 3개/);
+  assert.equal(await dash.evaluate(() => {
+    const list = document.querySelector('#picker-list');
+    return list.scrollHeight > list.clientHeight + 1;
+  }), false, '목록이 따로 스크롤하지 않는다');
+  await dash.evaluate(() => { const d = document.querySelector('#picker'); d.scrollTop = d.scrollHeight; });
+  assert.equal((await trayLayout()).trayCovered, false);
   await dash.click('#picker-cancel');
   await dash.setViewportSize({ width: 1280, height: 900 });
 

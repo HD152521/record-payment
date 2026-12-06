@@ -229,7 +229,7 @@
     f.trial.checked = Boolean(r.trial);
     f.note.value = r.note || '';
     fillCardChips(r.card, !record);
-    fillPlanChips(prefill ? prefill.planIndex : null);
+    fillPlanChips(prefill ? prefill.planIndex : K.matchPlanIndex(currentItem(), r));
     fillDateChips();
     syncCycleRow();
     $('editor-title').textContent = record ? '기록 수정' : `${(prefill && prefill.title) || '직접'} 추가`;

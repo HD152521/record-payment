@@ -173,7 +173,18 @@
     };
   }
 
-  const api = { PRICES_AS_OF, CONNECTORS, CATEGORIES, ITEMS, search, isConnectable, connectableProviders, VERIFIED_PROVIDERS, FEEDBACK_URL, isBeta, findBySite, recordFields, coveredBy, avatarFor };
+  /** 기록과 금액·통화·주기가 같은 요금제 번호. 여럿이면 메모와 이름이 같은 것, 없으면 null */
+  function matchPlanIndex(item, record) {
+    if (!item || !item.plans || !record || record.amount == null || record.amount === '') return null;
+    const same = item.plans
+      .map((p, i) => ({ p, i }))
+      .filter(({ p }) => p.amount === Number(record.amount) && p.currency === record.currency && p.cycle === record.cycle);
+    if (!same.length) return null;
+    const byName = same.find(({ p }) => p.name === record.note);
+    return (byName || same[0]).i;
+  }
+
+  const api = { PRICES_AS_OF, CONNECTORS, CATEGORIES, ITEMS, search, isConnectable, connectableProviders, VERIFIED_PROVIDERS, FEEDBACK_URL, isBeta, findBySite, recordFields, matchPlanIndex, coveredBy, avatarFor };
   root.PaymentCatalog = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);
