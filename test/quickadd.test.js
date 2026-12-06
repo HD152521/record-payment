@@ -139,9 +139,15 @@ test('줄마다 정한 결제일이 숫자가 아니면 공통 결제일을 쓴�
   assert.equal(r.startedAt, day(11, 1));
 });
 
-test('줄마다 첫 결제일 칸의 흐린 안내: 공통 날짜를 보여 주고, 올해가 아니면 연도도 붙인다', () => {
-  assert.equal(Q.sharedDateHint(day(11, 14), NOW), '11월 14일 (공통)');
-  assert.equal(Q.sharedDateHint(day(12, 30, 2025), NOW), '2025년 12월 30일 (공통)');
-  assert.equal(Q.sharedDateHint(null, NOW), '아래 공통 날짜');
-  assert.equal(Q.sharedDateHint(Number.NaN, NOW), '아래 공통 날짜');
+test('줄마다 첫 결제일 칸의 흐린 안내: 아래에서 고른 날짜를 보여 주고, 올해가 아니면 연도도 붙인다', () => {
+  assert.equal(Q.sharedDateHint(day(11, 14), NOW), '11월 14일 (아래 날짜)');
+  assert.equal(Q.sharedDateHint(day(12, 30, 2025), NOW), '2025년 12월 30일 (아래 날짜)');
+  assert.equal(Q.sharedDateHint(null, NOW), '아래에서 고른 날짜');
+  assert.equal(Q.sharedDateHint(Number.NaN, NOW), '아래에서 고른 날짜');
+});
+
+test('줄마다 카드 칸의 기본값: 아래에서 고른 카드 이름을 보여 주고, 없으면 풀어 쓴다', () => {
+  assert.equal(Q.sharedCardOption('Visa ····4242'), '아래 카드 (Visa ····4242)');
+  assert.equal(Q.sharedCardOption(''), '아래에서 고른 카드');
+  assert.equal(Q.sharedCardOption(null), '아래에서 고른 카드');
 });

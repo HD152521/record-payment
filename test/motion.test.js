@@ -32,3 +32,15 @@ test('shouldAnimate: 같은 값·움직임 줄이기·첫 값 없음이면 바�
   assert.equal(M.shouldAnimate(0, 100, false), true);
   assert.equal(M.shouldAnimate(NaN, 100, false), false);
 });
+
+test('hasMoreAfter: 띠 오른쪽에 가려진 칸이 남았는지 본다(소수점 1px 오차는 끝으로 친다)', () => {
+  assert.equal(M.hasMoreAfter(0, 343, 420), true);
+  assert.equal(M.hasMoreAfter(77, 343, 420), false);
+  assert.equal(M.hasMoreAfter(76.5, 343, 420), false);
+  assert.equal(M.hasMoreAfter(0, 600, 420), false);
+});
+
+test('scrollBehavior: 움직임 줄이기면 바로, 아니면 부드럽게 민다', () => {
+  assert.equal(M.scrollBehavior(true), 'auto');
+  assert.equal(M.scrollBehavior(false), 'smooth');
+});

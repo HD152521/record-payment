@@ -97,15 +97,20 @@
     return total > 0 ? `${count} · 월 ${L.formatMoney(total, 'KRW')}` : count;
   }
 
-  /** 줄마다 첫 결제일 칸이 비었을 때 흐리게 보일 공통 날짜. 올해가 아니면 연도도 붙인다 */
+  /** 줄마다 첫 결제일 칸이 비었을 때 흐리게 보일, 아래에서 고른 날짜. 올해가 아니면 연도도 붙인다 */
   function sharedDateHint(ts, now = Date.now()) {
-    if (!Number.isFinite(ts)) return '아래 공통 날짜';
+    if (!Number.isFinite(ts)) return '아래에서 고른 날짜';
     const d = new Date(ts);
     const year = d.getFullYear() === new Date(now).getFullYear() ? '' : `${d.getFullYear()}년 `;
-    return `${year}${d.getMonth() + 1}월 ${d.getDate()}일 (공통)`;
+    return `${year}${d.getMonth() + 1}월 ${d.getDate()}일 (아래 날짜)`;
   }
 
-  const api = { MAX_BATCH, POPULAR_IDS, dateChoices, preferredCard, buildRecords, popularItems, defaultSelection, monthlyTotalKRW, submitLabel, sharedDateHint };
+  /** 줄마다 카드 칸의 기본값 문구. 아래에서 고른 카드 이름(없으면 빈 값)을 받는다 */
+  function sharedCardOption(label) {
+    return label ? `아래 카드 (${label})` : '아래에서 고른 카드';
+  }
+
+  const api = { MAX_BATCH, POPULAR_IDS, dateChoices, preferredCard, buildRecords, popularItems, defaultSelection, monthlyTotalKRW, submitLabel, sharedDateHint, sharedCardOption };
   root.PaymentQuickAdd = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

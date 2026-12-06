@@ -57,7 +57,13 @@
     });
   }
 
-  const api = { easeOut, countValue, shouldAnimate, countUp, staggerIn, COUNT_MS };
+  /** 가로 띠 오른쪽에 가려진 칸이 남았나. 확대·축소로 생기는 1px 안쪽 오차는 끝까지 온 것으로 본다. */
+  const hasMoreAfter = (scrollLeft, clientWidth, scrollWidth) => scrollLeft + clientWidth < scrollWidth - 1;
+
+  /** 띠를 밀 때 움직임: 움직임 줄이기를 켠 사람에겐 바로 옮긴다. */
+  const scrollBehavior = (reduced) => (reduced ? 'auto' : 'smooth');
+
+  const api = { easeOut, countValue, shouldAnimate, countUp, staggerIn, hasMoreAfter, scrollBehavior, prefersReducedMotion, COUNT_MS };
   root.PaymentMotion = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

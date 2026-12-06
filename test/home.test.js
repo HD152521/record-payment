@@ -117,6 +117,24 @@ test('chartModel: 달마다 쌓을 칸 비율, 평균선, 비었는지', () => {
   assert.equal(HM.chartModel([{ key: 'a', label: '1월', isCurrent: true, parts: {}, total: 0 }], []).isEmpty, true);
 });
 
+test('recordedAverage: 기록 있는 달만 나누고, 2달 미만이면 0', () => {
+  assert.equal(HM.recordedAverage([]), 0, '0달');
+  assert.equal(HM.recordedAverage([0, 0, 0, 0, 0, 0]), 0, '기록 없음');
+  assert.equal(HM.recordedAverage([0, 0, 0, 0, 0, 90000]), 0, '1달만 기록');
+  assert.equal(HM.recordedAverage([0, 100000, 200000]), 150000, '3달 중 2달 기록');
+  assert.equal(HM.recordedAverage([10000, 20000, 30000, 40000, 50000, 60000]), 35000, '6달 전부');
+  assert.equal(HM.recordedAverage([0, 0, 0, 0, 10000, 20001]), 15001, '반올림');
+});
+
+test('chartModel: 빈 달은 평균에서 빼고, 기록 1달이면 평균 0', () => {
+  const mk = (key, total) => ({ key, label: key, isCurrent: false, parts: { subscription: total }, total });
+  const two = HM.chartModel([mk('a', 0), mk('b', 0), mk('c', 0), mk('d', 0), mk('e', 100000), mk('f', 200000)], ['subscription']);
+  assert.equal(two.avg, 150000);
+  const one = HM.chartModel([mk('a', 0), mk('b', 0), mk('c', 0), mk('d', 0), mk('e', 0), mk('f', 90000)], ['subscription']);
+  assert.equal(one.avg, 0);
+  assert.equal(one.isEmpty, false);
+});
+
 test('shares: 비율을 정수 %로, 합은 100', () => {
   const rows = HM.shares([{ key: 'a', krw: 1 }, { key: 'b', krw: 1 }, { key: 'c', krw: 1 }]);
   assert.equal(rows.reduce((acc, r) => acc + r.pct, 0), 100);
@@ -154,4 +172,11 @@ test('coverage: 이번 달은 지금 연결, 지난 달은 그달 사용료 기�
   assert.equal(isCovered(aws), true);
   assert.equal(isCovered(aws, { key: '2026-10', isCurrent: false }), false);
   assert.equal(isCovered(aws, { key: '2026-11', isCurrent: true }), true);
+});
+
+test('upcomingEmptyText: 다음 결제가 있으면 날짜, 해가 바뀌면 연도까지, 없으면 없다고', () => {
+  const dec5 = new Date(2026, 11, 5, 15).getTime();
+  assert.equal(HM.upcomingEmptyText(new Date(2026, 11, 20).getTime(), dec5), '다음 결제는 12월 20일이에요.');
+  assert.equal(HM.upcomingEmptyText(new Date(2027, 2, 10).getTime(), dec5), '다음 결제는 2027년 3월 10일이에요.');
+  assert.equal(HM.upcomingEmptyText(null, dec5), '예정된 구독 결제가 없어요.');
 });

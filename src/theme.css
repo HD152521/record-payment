@@ -16,7 +16,7 @@
   --paper-hover: #fafaf8;
   --ink: #16181c;
   --ink-soft: #4a505a;
-  --ink-faint: #80868f;
+  --ink-faint: #676d76;
   --rule: #ebebe7;
   --rule-soft: #f1f1ee;
   --rule-strong: #d9d9d3;
@@ -30,7 +30,7 @@
   --kind-subscription: #3a6df0;
   --kind-one-time: #c2621a;
   --kind-card: #a86a00;
-  --kind-unknown: #80868f;
+  --kind-unknown: #676d76;
   --cloud: #0f8a6c;
   --trial: #12875a;
   --good: #12875a;
@@ -81,7 +81,7 @@
     --paper-hover: #202328;
     --ink: #eef0f3;
     --ink-soft: #b3b9c2;
-    --ink-faint: #858d98;
+    --ink-faint: #8a929d;
     --rule: #2a2d33;
     --rule-soft: #24272c;
     --rule-strong: #3a3e45;
@@ -143,7 +143,7 @@ body {
   padding: 1px 6px;
   margin-right: 4px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.5;
   white-space: nowrap;
@@ -237,9 +237,9 @@ body {
 .avatar.brand.is-letter { background: var(--brand); color: #fff; }
 
 /* 작은 칩: D-day, 카드 */
-.chip { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-sunk); color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.chip { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--paper-sunk); color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .chip.hot { background: var(--danger-soft); color: var(--danger); }
-.cardchip { display: inline-flex; gap: 5px; align-items: center; flex: none; font-size: 11px; color: var(--ink-faint); white-space: nowrap; }
+.cardchip { display: inline-flex; gap: 5px; align-items: center; flex: none; font-size: 12px; color: var(--ink-faint); white-space: nowrap; }
 .cardchip::before { content: ""; width: 14px; height: 10px; border-radius: 2px; background: linear-gradient(135deg, #2b2f37, #555b66); }
 .cardchip.none::before { background: none; border: 1px dashed var(--ink-faint); }
 

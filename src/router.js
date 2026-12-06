@@ -23,11 +23,30 @@
     document.dispatchEvent(new CustomEvent('page-shown', { detail: { page } }));
   }
 
+  // 좁은 화면에서 지금 탭이 띠 밖에 있으면 띠 안으로 민다(설명 속 링크·주소로 옮겨 와도 선택 표시가 보이게).
+  const tabs = document.getElementById('tabs');
+  const M = globalThis.PaymentMotion;
+  function revealCurrentTab() {
+    const link = tabs.querySelector('a[aria-current="page"]');
+    if (link) link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: M.scrollBehavior(M.prefersReducedMotion()) });
+  }
+  // 띠 오른쪽에 가려진 탭이 남았으면 끝을 흐리게 해 더 있다는 걸 알린다.
+  function markMore() {
+    if (M.hasMoreAfter(tabs.scrollLeft, tabs.clientWidth, tabs.scrollWidth)) tabs.dataset.more = 'after';
+    else delete tabs.dataset.more;
+  }
+  tabs.addEventListener('scroll', markMore, { passive: true });
+  window.addEventListener('resize', markMore);
+
   window.addEventListener('hashchange', () => {
-    show();
     window.scrollTo({ top: 0 });
+    show();
+    revealCurrentTab();
+    markMore(); // 바로 옮겼거나 안 움직였으면 scroll 이벤트가 없을 수 있다
   });
   show();
+  revealCurrentTab();
+  markMore();
 
   // 좁은 화면에서 탭·알약 띠는 옆으로 넘긴다. Tab으로 가려진 칸에 오면 띠를 밀어 포커스를 보이게 한다(크롬은 저절로 안 밀어 준다).
   document.addEventListener('focusin', (e) => {

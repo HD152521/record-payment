@@ -81,7 +81,7 @@
     const items = ctx.s.upcoming.slice(0, UPCOMING_COUNT);
     $('upcoming').replaceChildren(...(items.length
       ? items.map((u) => upcomingRow(u, ctx.now))
-      : [el('li', { class: 'empty' }, '30일 안에 나갈 결제가 없어요')]));
+      : [el('li', { class: 'empty' }, HM.upcomingEmptyText(ctx.s.nextCharge, ctx.now))]));
     globalThis.PaymentMotion.staggerIn($('upcoming'));
   }
 

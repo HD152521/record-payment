@@ -288,8 +288,7 @@
   function showGithubLogin(provider) {
     stopGithubLogin();
     const hasApp = Boolean(CONFIG.GITHUB_CLIENT_ID);
-    $('gh-login').hidden = provider !== 'github' || !hasApp;
-    $('gh-login-missing').hidden = provider !== 'github' || hasApp;
+    $('gh-login-row').hidden = provider !== 'github' || !hasApp;
   }
 
   function showPanel(provider) {

@@ -64,9 +64,9 @@
 .badge.provider { color: var(--provider-color); }
 .cloud-label { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cloud-mtd { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.cloud-mtd small, .figures small { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--ink-faint); }
+.cloud-mtd small, .figures small { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--ink-faint); }
 .figures { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; padding: 8px 0; border-top: 1px solid var(--rule-soft); border-bottom: 1px solid var(--rule-soft); }
-.figures dt { font-size: 11px; color: var(--ink-faint); }
+.figures dt { font-size: 12px; color: var(--ink-faint); }
 .figures dd { margin: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .figures small { display: block; margin: 0; }
 .cloud-card .receipt { list-style: none; margin: 0; padding: 0; }
@@ -81,7 +81,7 @@
 .cloud .empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 16px 0 0; padding: 12px 14px; text-align: left; background: var(--paper-sunk); border: 0; border-radius: 8px; font-size: 12px; color: var(--ink-soft); }
 .cloud .empty[hidden] { display: none; }
 .provider-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.provider-chips li { padding: 1px 8px; border-radius: 4px; background: var(--paper-raised); color: var(--ink); font-size: 11px; font-weight: 600; }
+.provider-chips li { padding: 1px 8px; border-radius: 4px; background: var(--paper-raised); color: var(--ink); font-size: 12px; font-weight: 600; }
 
 /* 연결 대화상자 */
 #cloud-dialog { width: min(560px, calc(100vw - 32px)); }
@@ -109,6 +109,8 @@
 .wizard-guide { margin-bottom: 16px; padding: 12px 14px; background: var(--paper-sunk); border: 0; border-radius: 8px; }
 .wizard-open { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
 .wizard-open .hint { margin: 0; }
+/* 회색 안내 칸 안의 입력칸(GitHub 조직 이름)은 바탕과 섞이지 않게 밝게 */
+#cloud-form .wizard-guide input:not(:focus) { background: var(--paper-raised); border-color: var(--rule-strong); }
 .wizard-links { margin: 0; font-size: 12px; color: var(--ink-soft); }
 .wizard-links a { color: var(--accent); }
 .wizard-autofill { margin-bottom: 12px; padding: 10px 12px; border-left: 3px solid var(--cloud); background: var(--paper); border-radius: var(--radius); }
@@ -117,7 +119,6 @@
 .autofill-q code { font-family: var(--font-mono); font-size: 13px; font-weight: 400; overflow-wrap: anywhere; }
 .autofill-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .gh-login { margin-bottom: 12px; }
-.gh-login .hint { margin: 0; }
 .gh-device { margin-top: 8px; padding: 10px 12px; border-left: 3px solid var(--cloud); background: var(--paper); border-radius: var(--radius); }
 .gh-device p { margin: 0 0 4px; font-size: 14px; }
 .gh-device code { font-family: var(--font-mono); font-size: 18px; font-weight: 600; letter-spacing: 0.08em; }
@@ -140,5 +141,5 @@
 .hint.cost-note { padding: 10px 12px; border-radius: var(--radius-s); background: var(--accent-soft); color: var(--ink); line-height: 1.5; }
 .hint.cost-note b { font-weight: 700; }
 
-.badge-beta { margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-s); background: var(--paper-sunk); color: var(--warn); font-size: 11px; font-weight: 700; line-height: 1.4; vertical-align: middle; }
+.badge-beta { margin-left: 6px; padding: 1px 6px; border-radius: var(--radius-s); background: var(--paper-sunk); color: var(--warn); font-size: 12px; font-weight: 700; line-height: 1.4; vertical-align: middle; }
 .cloud-card .feedback-link { font-size: 12px; font-weight: 600; }

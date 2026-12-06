@@ -53,6 +53,9 @@ try {
   await dash.waitForFunction(() => document.querySelector('#monthly-total').textContent === '13,500원');
   // 지난달: 넷플릭스 13,500 + 서버 $30 × 1,400 = 55,500 → 이번 달이 42,000원 적다
   await dash.waitForFunction(() => /지난달\(55,500원\)보다 42,000원 적어요/.test(document.querySelector('#month-delta').textContent));
+  // 짙은 칸 평균선: 6달 모두 기록 → (13,500×4 + 63,500 + 55,500) ÷ 6 = 28,833원(2.9만), 범례에도 '6달 평균'
+  assert.equal(await dash.textContent('#hero-plot .avg span'), '평균 2.9만');
+  assert.equal(await dash.locator('#hero-legend .avg-key').count(), 1);
 
   // 1-0) 예산이 없으면 예산 칸은 한 줄 + "예산 정하기", 짙은 칸이 줄을 다 쓴다. 챙길 일(확인 대기 1건)은 그대로 펼친다
   const emptyBox = await dash.evaluate(() => {
@@ -176,6 +179,9 @@ try {
   await dash.click('#tabs a[data-page=home]');
   await dash.waitForFunction(() => document.querySelector('#budget').dataset.level === 'over');
   assert.match(await dash.textContent('#budget-text'), /예산을 넘었어요.*3,500원 더/);
+  // 경고는 예산 칸 안 빨간 박스 대신 왼쪽 색선
+  const warnBox = await dash.$eval('#budget-text', (p) => { const s = getComputedStyle(p); return [s.backgroundColor, s.borderLeftWidth]; });
+  assert.deepEqual(warnBox, ['rgba(0, 0, 0, 0)', '3px'], '예산 경고는 박스 없이 왼쪽 색선');
   // 탭을 바꾼 직후엔 화면이 아직 안 떠 있을 수 있다 → 보일 때까지 기다린다(안 보이면 시간 초과로 실패)
   await dash.waitForSelector('#budget-ring', { state: 'visible' });
 
@@ -213,6 +219,23 @@ try {
   await dash.click('#tabs a[data-page=records]');
   await dash.fill('#record-search', 'netf');
   await dash.waitForFunction(() => document.querySelectorAll('#rows tr').length === 1);
+
+  // 6-a) 흐린 글씨(표 머리·안 고른 필터)도 밝은·어두운 화면 모두 바탕과 4.5:1 이상
+  const contrastOf = () => dash.evaluate(() => {
+    const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const lum = (c) => c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+      .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const bgOf = (el) => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor; if (!/rgba\(.*, 0\)|transparent/.test(c)) return rgb(c); } return [255, 255, 255]; };
+    const of = (sel) => { const el = document.querySelector(sel); return ratio(rgb(getComputedStyle(el).color), bgOf(el)); };
+    return { th: of('table:has(#rows) th'), filter: of('#filters button:not([aria-pressed="true"])') };
+  });
+  for (const scheme of ['light', 'dark']) {
+    await dash.emulateMedia({ colorScheme: scheme });
+    const c = await contrastOf();
+    assert.ok(c.th >= 4.5 && c.filter >= 4.5, `${scheme} 흐린 글씨 대비: 표 머리 ${c.th.toFixed(2)}, 필터 ${c.filter.toFixed(2)}`);
+  }
+  await dash.emulateMedia({ colorScheme: 'light' });
 
   // 모바일
   await dash.setViewportSize({ width: 375, height: 800 });

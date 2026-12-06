@@ -69,6 +69,7 @@
     const rows = ctx.s.upcoming.slice(0, UPCOMING_ROWS);
     $('upcoming-list').replaceChildren(...rows.map((u) => upcomingRow(u, ctx)));
     $('upcoming-empty').hidden = rows.length > 0;
+    $('upcoming-empty').textContent = HM.upcomingEmptyText(ctx.s.nextCharge, ctx.now);
     globalThis.PaymentMotion.staggerIn($('upcoming-list'));
   }
 

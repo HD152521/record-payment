@@ -109,13 +109,21 @@
     return [1, 2, 2.5, 5, 10].map((k) => k * mag).find((v) => v >= max);
   }
 
+  const MIN_AVG_MONTHS = 2;
+
+  /** 기록 있는 달(0원 초과)만으로 낸 평균. 그런 달이 2달 미만이면 0(평균선 숨김) */
+  function recordedAverage(totals) {
+    const used = totals.filter((t) => t > 0);
+    return used.length >= MIN_AVG_MONTHS ? Math.round(used.reduce((a, b) => a + b, 0) / used.length) : 0;
+  }
+
   /**
    * 홈 막대: 달마다 계열 칸 높이(%)와 평균선. months는 history.groupedMonthly(by: all)의 months.
    * @param {{key, label, isCurrent, parts: object, total: number}[]} months @param {string[]} order 아래부터 쌓는 계열 순서
    */
   function chartModel(months, order) {
     const totals = months.map((m) => m.total);
-    const avg = months.length ? Math.round(totals.reduce((a, b) => a + b, 0) / months.length) : 0;
+    const avg = recordedAverage(totals);
     const max = niceTop(Math.max(0, ...totals) * CHART_HEADROOM);
     const pct = (v) => (v / max) * 100;
     const bars = months.map((m) => ({
@@ -190,7 +198,15 @@
       : K.coveredBy(r, connected) != null);
   }
 
-  const api = { STRIP_DAYS, shortMoney, dayStrip, stripTotals, todoList, budgetPace, chartModel, shares, kindCounts, siteGroups, lastMonthKRW, deltaInfo, coverage };
+  /** 곧 나갈 돈 목록이 비었을 때 문구(이번 달 화면·팝업 공통). 해가 바뀌면 연도까지 적는다. */
+  function upcomingEmptyText(nextCharge, now) {
+    if (nextCharge == null) return '예정된 구독 결제가 없어요.';
+    const d = new Date(nextCharge);
+    const year = d.getFullYear() !== new Date(now).getFullYear() ? `${d.getFullYear()}년 ` : '';
+    return `다음 결제는 ${year}${d.getMonth() + 1}월 ${d.getDate()}일이에요.`;
+  }
+
+  const api = { STRIP_DAYS, shortMoney, upcomingEmptyText, dayStrip, stripTotals, todoList, budgetPace, recordedAverage, chartModel, shares, kindCounts, siteGroups, lastMonthKRW, deltaInfo, coverage };
   root.PaymentHome = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

@@ -122,6 +122,8 @@ try {
   // 자동 감지는 결제 "시도"라 확인 전에는 합계에 안 들어가고 확인할 기록에 모인다
   assert.equal(await dash.textContent('#monthly-total'), '0원');
   assert.equal(await dash.locator('#pending-list li').count(), 3);
+  // 챙길 일 칸 안에 또 회색 박스를 두지 않는다(왼쪽 선 + 들여쓰기)
+  assert.equal(await dash.$eval('#pending-list li', (li) => getComputedStyle(li).backgroundColor), 'rgba(0, 0, 0, 0)');
 
   // 고쳐서 저장하면 확인된 기록 → 오늘이 첫 결제일이라 이번 달 금액에 들어간다
   await dash.click('#tabs a[data-page=records]');
@@ -145,17 +147,43 @@ try {
   await dash.setViewportSize({ width: 375, height: 800 });
   await dash.screenshot({ path: path.join(SHOT_DIR, 'dashboard-mobile.png'), fullPage: true });
 
-  // 오늘 시작한 월 구독은 31일 달엔 다음 결제가 31일 뒤라 팝업의 "30일 안" 목록이 빈다 → 날짜와 무관하게 곧 나갈 기록 하나를 둔다
+  // 1년 구독만 있으면 곧 나갈 돈 목록은 비고, 빈 자리에 다음 결제일을 알려 준다(다음 결제가 265일 뒤라 실행 날짜와 무관)
+  const kept = await records();
+  await worker.evaluate(async () => {
+    const { records: all = [] } = await chrome.storage.local.get('records');
+    const base = all.find((r) => r.site === 'news.example');
+    const yearly = { ...base, id: 'e2e-yearly', cycle: 'yearly', startedAt: Date.now() - 100 * 86400000, updatedAt: Date.now() };
+    await chrome.storage.local.set({ records: [yearly] });
+  });
+  const NEXT_TEXT = /^다음 결제는 .+일이에요\.$/;
+  const yPop = await context.newPage();
+  await yPop.goto(`chrome-extension://${extId}/src/popup.html`);
+  await yPop.waitForSelector('#upcoming li.empty');
+  const popEmpty = (await yPop.textContent('#upcoming li.empty')).trim();
+  assert.match(popEmpty, NEXT_TEXT, `팝업 빈 목록 문구: ${popEmpty}`);
+  assert.ok(!(await yPop.textContent('body')).includes('30일 안에'), '팝업에 예전 "30일 안에" 문구가 없다');
+  await yPop.close();
+  const yDash = await context.newPage();
+  await yDash.goto(`chrome-extension://${extId}/src/dashboard.html`);
+  await yDash.waitForSelector('#upcoming-empty:not([hidden])');
+  const dashEmpty = (await yDash.textContent('#upcoming-empty')).trim();
+  assert.match(dashEmpty, NEXT_TEXT, `대시보드 빈 목록 문구: ${dashEmpty}`);
+  assert.ok(!(await yDash.textContent('body')).includes('30일 안에'), '대시보드에 예전 "30일 안에" 문구가 없다');
+  await yDash.close();
+  await worker.evaluate(async (all) => chrome.storage.local.set({ records: all }), kept);
+
+  // 오늘 시작한 월 구독은 31일 달이라 다음 결제가 31일 뒤여도 팝업의 곧 나갈 돈 목록에 보여야 한다
   await worker.evaluate(async () => {
     const { records: all = [] } = await chrome.storage.local.get('records');
     const base = all.find((r) => r.site === 'saas.example');
-    const soon = { ...base, id: 'e2e-soon', site: 'soon.example', startedAt: Date.now() - 20 * 86400000, updatedAt: Date.now() };
+    const soon = { ...base, id: 'e2e-soon', site: 'soon.example', cycle: 'monthly', startedAt: Date.now(), updatedAt: Date.now() };
     await chrome.storage.local.set({ records: [...all, soon] });
   });
   const pop = await context.newPage();
   await pop.setViewportSize({ width: 360, height: 420 });
   await pop.goto(`chrome-extension://${extId}/src/popup.html`);
   await pop.waitForSelector('#upcoming li:not(.empty)');
+  assert.equal(await pop.locator('#upcoming li', { hasText: /soon/i }).count(), 1, '오늘 시작한 월 구독의 다음 결제가 목록에 있다');
   await pop.screenshot({ path: path.join(SHOT_DIR, 'popup.png') });
 
   // 움직임을 켠 사람: 팝업 금액도 같은 끝값에서 멈추고, 목록은 차례로 나타난다
