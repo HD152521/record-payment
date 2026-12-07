@@ -8,7 +8,7 @@
   const CONNECTORS = ['aws', 'azure', 'openai', 'cloudflare', 'github', 'vercel'];
 
   // 실계정으로 확인한 서비스. 여기 없는 연결 서비스는 "베타"로 표시한다. 확인이 끝나면 이 목록에만 넣는다.
-  const VERIFIED_PROVIDERS = Object.freeze(['aws']);
+  const VERIFIED_PROVIDERS = Object.freeze(['aws', 'vercel']); // vercel: 2026-12-07 실계정 연결 확인
   const FEEDBACK_URL = 'https://github.com/HD152521/record-payment/issues';
 
   const CATEGORIES = [
