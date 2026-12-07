@@ -112,7 +112,8 @@ try {
     await dash.evaluate(() => { location.hash = 'home'; });
     await dash.waitForFunction(() => document.querySelector('#tabs').scrollLeft === 0);
     const home = await tabState();
-    assert.equal(home.more, width < 768 ? 'after' : '', `${width}px 첫 탭: 넘칠 때만 끝이 흐리다`);
+    // 640px 이하에서는 탭이 줄바꿈해 모두 보이므로(가로 스크롤 없음) 끝 흐림도 없다
+    assert.equal(home.more, '', `${width}px 첫 탭: 탭이 모두 보여 끝 흐림이 없다`);
     await dash.evaluate(() => { location.hash = 'help'; });
     await dash.waitForFunction(() => { const t = document.querySelector('#tabs'); const r = t.querySelector('[aria-current=page]').getBoundingClientRect(); return r.right <= t.getBoundingClientRect().right + 0.5; });
     const help = await tabState();
