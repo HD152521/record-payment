@@ -9,6 +9,8 @@
   const $ = (id) => document.getElementById(id);
   const H = globalThis.PaymentHistory;
   const ST = globalThis.PaymentSettings;
+  const F = globalThis.PaymentFilters;
+  const FB = () => globalThis.PaymentFilterBar;
 
   const NEW_CARD = '__new';
 
@@ -18,7 +20,6 @@
   let settings = ST.DEFAULT_SETTINGS;
   let editingId = null;
   let pendingFocusId = null; // 저장 뒤 줄을 다시 그리면 포커스를 돌려줄 기록
-  let filter = 'all';
 
   // 원화 합계 + 원화로 못 바꾼 금액. 환율이 없어 달러만 남으면 "0원 + $100.00"이 아니라 "$100.00"만.
   function joinMoney(krw, unconverted) {
@@ -87,23 +88,24 @@
       el('td', { class: 'edit' }, el('button', { type: 'button', class: 'link', 'data-id': r.id, 'aria-label': `${r.site} 수정`, onclick: () => openEditor(r) }, '수정')));
   }
 
-  function matchesSearch(r, q) {
-    return !q || [r.site, r.note, r.pg, r.card && r.card.last4].some((v) => v && String(v).toLowerCase().includes(q));
-  }
+  const currentFilter = () => (FB() ? FB().get() : F.EMPTY);
+  const filterOptions = () => ({ now: Date.now(), isCovered, categoryOf: FB() && FB().categoryOf });
+
+  // 기간·카드·분류·유형·검색을 모두 적용한 기록 (기록 화면과 결제 내역이 같이 쓴다)
+  const visibleRecords = () => F.recordsIn(records, currentFilter(), filterOptions());
 
   function renderRows() {
+    const f = currentFilter();
     for (const btn of $('filters').querySelectorAll('button')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.filter === filter));
+      btn.setAttribute('aria-pressed', String(btn.dataset.filter === f.kind));
     }
-    const q = $('record-search').value.trim().toLowerCase();
-    const visible = records
-      .filter((r) => (filter === 'all' || r.kind === filter) && matchesSearch(r, q))
-      .sort((a, b) => b.createdAt - a.createdAt);
+    const visible = visibleRecords().sort((a, b) => b.createdAt - a.createdAt);
     const keepId = focusedRowId();
     $('rows').replaceChildren(...visible.map(renderRow));
     restoreRowFocus(keepId);
-    $('empty').hidden = visible.length > 0;
     $('ledger-count').textContent = String(visible.length);
+    // 결제 내역 보기에서는 아래 목록이 빈 상태를 알린다
+    $('empty').hidden = visible.length > 0 || (FB() && FB().view() === 'payments');
   }
 
   const focusedRowId = () => {
@@ -324,18 +326,19 @@
   $('filters').addEventListener('click', (event) => {
     const btn = event.target.closest('button[data-filter]');
     if (!btn) return;
-    filter = btn.dataset.filter;
-    renderRows();
+    FB().set({ kind: btn.dataset.filter });
   });
-  $('record-search').addEventListener('input', () => {
-    $('global-search').value = $('record-search').value;
+  // 검색어는 조건 하나로 합쳐 두 검색칸과 주소에 같이 남긴다.
+  $('record-search').addEventListener('input', () => FB().set({ q: $('record-search').value.trim() }));
+  document.addEventListener('filters-changed', () => {
+    const q = currentFilter().q;
+    for (const id of ['record-search', 'global-search']) if ($(id).value.trim() !== q) $(id).value = q;
     renderRows();
   });
   // 위 막대 찾기칸: 기록 화면으로 가서 같은 검색을 건다. '/'를 누르면 찾기칸으로.
   $('global-search').addEventListener('input', () => {
-    $('record-search').value = $('global-search').value;
+    FB().set({ q: $('global-search').value.trim() });
     if (globalThis.PaymentRouter && globalThis.PaymentRouter.current() !== 'records') globalThis.PaymentRouter.go('records');
-    renderRows();
   });
   document.addEventListener('keydown', (e) => {
     const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
@@ -396,6 +399,7 @@
   globalThis.PaymentDashboard = {
     openEditor,
     getRecords: () => records,
+    visibleRecords,
     getCloud: () => cloud,
     getSettings: () => settings,
     getCards: () => cards,

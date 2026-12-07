@@ -1,0 +1,68 @@
+/* 기록·달마다 공통 필터 막대, 결제 내역 목록, 일별 달 이동, 홈 타일에서 들어가는 링크 */
+
+.filterbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 4px 0 10px; }
+.filterbar[hidden] { display: none; }
+.fb-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.fb-label { color: var(--ink-faint); font-size: 11px; font-weight: 600; }
+.fb-range { display: flex; align-items: center; gap: 6px; color: var(--ink-faint); }
+.fb-range input { width: 142px; }
+.fb-field select { min-width: 120px; max-width: 100%; font-size: 12px; }
+.fb-clear[hidden] { display: none; }
+.fb-clear { align-self: center; }
+
+.viewbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 2px 0 6px; }
+.summary-line { margin: 6px 2px 10px; font-size: 13px; color: var(--ink-soft); min-height: 1.4em; overflow-wrap: anywhere; }
+
+.month-nav { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+.month-nav b { min-width: 7.5em; text-align: center; font-variant-numeric: tabular-nums; }
+.month-nav[hidden] { display: none; }
+
+/* 결제 내역: 묶음마다 머리줄 + 결제 줄 */
+.payments[hidden] { display: none; }
+.pay-group + .pay-group { margin-top: 18px; }
+.pay-head { display: flex; align-items: baseline; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--paper-raised); z-index: 1; }
+.pay-head h3 { margin: 0; font-size: 13px; font-weight: 700; flex: 1; }
+.pay-head .num { font-size: 13px; }
+.pay-list { list-style: none; margin: 0; padding: 0; }
+.pay { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--rule-soft); font-size: 13px; }
+.pay:last-child { border-bottom: 0; }
+.pay:hover { background: var(--paper-hover); }
+.pay-name { font: inherit; font-weight: 600; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
+.pay-name small { display: block; font-weight: 400; color: var(--ink-faint); }
+.pay-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pay-meta { font-size: 12px; overflow-wrap: anywhere; }
+.pay-flags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: end; }
+.pay-amount { text-align: right; white-space: nowrap; }
+.pay.is-excluded .pay-amount { text-decoration: line-through; color: var(--ink-faint); }
+.pay-more { display: block; margin: 14px auto 8px; }
+.badge.upcoming { color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, transparent); }
+
+@media (max-width: 560px) {
+  .pay { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 2px; }
+  .pay-meta { grid-column: 2; grid-row: 2; }
+  .pay-flags { grid-column: 2; grid-row: 3; justify-content: start; }
+  .pay-amount { grid-column: 3; grid-row: 1; }
+  .fb-range input { width: 132px; }
+}
+
+/* 홈 타일: 이름을 누르면 그 조건의 기록으로. 링크가 칸 전체를 덮어 어디를 눌러도 된다 */
+.cc, .cat { position: relative; }
+.drill { color: inherit; text-decoration: none; }
+.drill::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.drill:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cc:has(.drill:hover), .cat:has(.drill:hover) { background: var(--paper-hover); }
+.drill:focus-visible { outline: none; }
+.cc:has(.drill:focus-visible), .cat:has(.drill:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
+/* 달마다: 막대를 누르면 그 기간의 결제 내역으로 */
+.chart .bar { cursor: pointer; }
+
+/* 필터 막대의 선택·날짜 칸: 위 검색칸과 같은 높이·모양 */
+.filters[hidden] { display: none; }
+.fb-field select, .fb-range input {
+  height: 32px; box-sizing: border-box; font: inherit; font-size: 12px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: 7px; background-color: var(--paper-sunk); color: var(--ink);
+}
+.fb-field select:hover, .fb-range input:hover { border-color: var(--rule); }
+.fb-field select:focus-visible, .fb-range input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.fb-range input { padding-right: 32px; }

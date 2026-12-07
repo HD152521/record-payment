@@ -105,15 +105,35 @@
     return { keys: [...keep, 'other'], rows: merged };
   }
 
+  /** 한 달의 날마다 [{ key: 'YYYY-MM-DD', label: '5', from, to, isCurrent(이번 달 여부), month: 'YYYY-MM' }] */
+  function dayWindows(monthKey, now) {
+    const [y, m] = monthKey.split('-').map(Number);
+    const count = new Date(y, m, 0).getDate();
+    return Array.from({ length: count }, (_, i) => ({
+      key: `${monthKey}-${pad(i + 1)}`,
+      label: String(i + 1),
+      from: new Date(y, m - 1, i + 1).getTime(),
+      to: new Date(y, m - 1, i + 2).getTime(),
+      isCurrent: new Date(y, m - 1, i + 1).getTime() <= now && now < new Date(y, m - 1, i + 2).getTime(),
+      month: monthKey,
+      monthIsCurrent: monthKey === keyOf(new Date(now)),
+    }));
+  }
+
   /**
    * 달별 원화 금액을 보기(all 구독·일회성·서버API / card 카드별 / category 분류별)로 나눈다.
    * 어느 보기든 달별 합계는 같다. cloudKRW(달 키, 이번 달 여부)는 사용료 연결 값(원화).
+   * daily: 'YYYY-MM'을 주면 그 달을 날마다 나눈다(사용료 연결 값은 달 단위라 빠진다).
    */
   function groupedMonthly(records, now, options = {}) {
-    const o = { by: 'all', months: 12, isCovered: () => false, cloudKRW: () => 0, ...options };
+    const o = { by: 'all', months: 12, isCovered: () => false, cloudKRW: () => 0, daily: null, ...options };
     if (!keyFns[o.by]) o.by = 'all';
-    const rows = monthWindows(now, o.months).map((w) => {
-      const { parts, total } = partsOfMonth(countedIn(records, o.isCovered, w), w, o, o.cloudKRW(w.key, w.isCurrent) || 0);
+    const windows = o.daily ? dayWindows(o.daily, now) : monthWindows(now, o.months);
+    const rows = windows.map((w) => {
+      // 날 단위여도 "연결 값에 포함" 판단은 그 달 기준이다
+      const month = o.daily ? { key: w.month, isCurrent: w.monthIsCurrent } : w;
+      const counted = records.filter((r) => L.isConfirmed(r) && !o.isCovered(r, month));
+      const { parts, total } = partsOfMonth(counted, w, o, o.daily ? 0 : o.cloudKRW(w.key, w.isCurrent) || 0);
       return { key: w.key, label: w.label, isCurrent: w.isCurrent, parts, total };
     });
     if (o.by === 'all') {
@@ -175,7 +195,7 @@
   /** 그 달 사용료 기록이 있는 서비스(aws, openai …) */
   const providersIn = (history, key) => new Set(Object.values((history || {})[key] || {}).map((v) => v.provider).filter(Boolean));
 
-  const api = { providersIn, monthWindows, monthlyHistory, groupedMonthly, topSites, mergeCloudHistory, cloudMonthKRW, monthKey: (ts) => keyOf(new Date(ts)) };
+  const api = { CATEGORY_LABELS, providersIn, monthWindows, dayWindows, monthlyHistory, groupedMonthly, topSites, mergeCloudHistory, cloudMonthKRW, monthKey: (ts) => keyOf(new Date(ts)) };
   root.PaymentHistory = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);
