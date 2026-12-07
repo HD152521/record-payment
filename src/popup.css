@@ -3,7 +3,8 @@ body { width: 360px; margin: 0; padding: 0 0 12px; background: var(--paper); }
 .phead { display: flex; align-items: center; gap: 8px; padding: 12px 14px 10px; }
 /* 머리말 로고. 로고 아바타(.avatar.brand)와 겹치지 않게 이름을 따로 둔다 */
 .site-brand { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 700; }
-.brand-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--night); color: #fff; font-size: 12px; font-weight: 700; }
+.brand-mark { width: 20px; height: 20px; flex: none; color: var(--ink); }
+.brand-mark-accent { fill: var(--accent); }
 
 .phero {
   --series-1: #3987e5;

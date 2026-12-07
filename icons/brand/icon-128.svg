@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<rect x="17" y="17" width="94" height="94" rx="21" fill="#17181C" stroke="#30343C" stroke-width="2"/>
+<g transform="translate(34 34) scale(0.088235) translate(-172 -172)">
+  <path d="M275 172V852H198a26 26 0 0 1-26-26V198a26 26 0 0 1 26-26Z" fill="#F4F3EF"/>
+  <path d="M572 172H708L172 708V572Z" fill="#4F7BFF"/>
+  <path d="M306 574L377 503L726 852H584Z" fill="#F4F3EF"/>
+  <path d="M573 459H826a26 26 0 0 1 26 26V826a26 26 0 0 1-26 26H726L622 748H748V563H573Z" fill="#4F7BFF"/>
+</g></svg>
