@@ -11,12 +11,9 @@ body { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 64px
 }
 /* 머리말 로고. 로고 아바타(.avatar.brand)와 겹치지 않게 이름을 따로 둔다 */
 .site-brand { display: flex; align-items: center; gap: 8px; margin: 0; flex: none; font-size: 14px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
-.brand-mark {
-  display: inline-grid; place-items: center; width: 22px; height: 22px;
-  border-radius: 6px; background: var(--night); color: #fff; font-size: 12px; font-weight: 700;
-  box-shadow: 0 0 0 1px var(--rule-strong);
-}
-@media (prefers-color-scheme: dark) { .brand-mark { background: var(--ink); color: var(--paper); box-shadow: none; } }
+/* 로고(icons/brand/mark.svg와 같은 모양): 짙은 획은 글자색을 따라 다크 모드에서 밝아지고, 사선·ㄱ은 강조색 */
+.brand-mark { width: 22px; height: 22px; flex: none; color: var(--ink); }
+.brand-mark-accent { fill: var(--accent); }
 .tabs { display: flex; gap: 2px; min-width: 0; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 3px 32px; }
 .tabs a {
   position: relative; flex: none; padding: 5px 12px; border-radius: 6px;
