@@ -12,6 +12,8 @@
 
   const ST = globalThis.PaymentSettings;
   const C = globalThis.PaymentCatalog;
+  const F = globalThis.PaymentFilters;
+  const FB = () => globalThis.PaymentFilterBar;
   // 색은 dataviz 검증(light·dark)을 통과한 순서 그대로. 기타는 늘 마지막 색.
   const COLORS = [1, 2, 3, 4, 5].map((n) => `var(--series-${n})`);
   const VIEWS = ['all', 'card', 'category'];
@@ -26,6 +28,10 @@
 
   let months = 12;
   let showTable = false;
+  let unit = 'month'; // 'month' 달마다 · 'day' 한 달을 날마다
+  let dayMonth = null; // 날마다 볼 달 'YYYY-MM'(처음엔 이번 달)
+  const DAY_RANGE = { before: 24, after: 3 }; // 달 이동 범위(이번 달 기준)
+  const nowKey = () => H.monthKey(Date.now());
 
   function svg(tag, attrs = {}, ...children) {
     const node = document.createElementNS(NS, tag);
@@ -39,22 +45,45 @@
     return list.map((s) => ({ ...s, color: s.key === 'other' ? COLORS[4] : COLORS[next++] }));
   };
 
-  /** 달별 원화 금액 [{ key, label, isCurrent, parts: { 계열키: 원 }, total }]. 계열은 series에 채운다. */
+  const categoryOf = (r) => { const item = C && C.findBySite(r.site); return item ? item.category : null; };
+  const currentFilter = () => (FB() ? FB().get() : F.EMPTY);
+  // 공통 필터(카드·분류·유형·검색)를 건 기록. 기간은 이 화면의 6·12개월/날짜 달이 맡는다.
+  const filteredRecords = () => D().getRecords().filter((r) => F.matches(r, currentFilter(), { categoryOf }));
+  // 서버·API 연결 값은 카드·유형·검색으로는 나눌 수 없어서, 그런 조건이 없을 때만 넣는다(분류는 서버·API일 때만).
+  const includesCloud = () => {
+    const f = currentFilter();
+    return !f.card && !f.q && f.kind === 'all' && (!f.category || f.category === 'cloud');
+  };
+  const shiftMonth = (key, delta) => {
+    const [y, m] = key.split('-').map(Number);
+    const d = new Date(y, m - 1 + delta, 1);
+    return H.monthKey(d.getTime());
+  };
+  const monthText = (key) => `${key.slice(0, 4)}년 ${Number(key.slice(5))}월`;
+
+  /** 달별(또는 날별) 원화 금액 [{ key, label, full, isCurrent, parts: { 계열키: 원 }, total }]. 계열은 series에 채운다. */
   function buildData() {
-    const { getRecords, getCloud, getCards, isCovered } = D();
+    const { getCloud, getCards, isCovered } = D();
+    const records = filteredRecords();
+    const cloudOn = includesCloud();
     const cloud = getCloud();
     const usdKrw = cloud.meta.usdKrw;
     const cloudNow = D().cloudView(); // 로컬 달과 UTC 달이 다를 때 이번 달 값을 빼는 처리까지 같은 것
     const cards = getCards ? getCards() : [];
-    const result = H.groupedMonthly(getRecords(), Date.now(), {
+    const result = H.groupedMonthly(records, Date.now(), {
       months, isCovered, usdKrw, by: view,
+      daily: unit === 'day' ? dayMonth : null,
       // 이번 달 서버·API는 이번 달 화면과 같은 월말 예상값을 쓴다
-      cloudKRW: (key, isCurrent) => (isCurrent && cloudNow.accounts.length ? cloudNow.total.projected : H.cloudMonthKRW(cloud.history, key, usdKrw).krw),
-      categoryOf: (r) => { const item = C && C.findBySite(r.site); return item ? item.category : null; },
+      cloudKRW: (key, isCurrent) => {
+        if (!cloudOn) return 0;
+        return isCurrent && cloudNow.accounts.length ? cloudNow.total.projected : H.cloudMonthKRW(cloud.history, key, usdKrw).krw;
+      },
+      categoryOf,
       cardLabel: (last4) => { const c = cards.find((x) => x.last4 === last4); return c ? c.label : `카드 ····${last4}`; },
     });
     series = colorsFor(result.series);
-    return result.months;
+    const month = unit === 'day' ? Number(dayMonth.slice(5)) : null;
+    return result.months.map((d) => ({ ...d, full: month ? `${month}월 ${Number(d.label)}일` : d.label }));
   }
 
   // 0부터 시작하는 보기 좋은 눈금(1·2·5 단위)
@@ -98,13 +127,13 @@
 
   function tipText(d) {
     const lines = series.filter((s) => d.parts[s.key] > 0).map((s) => `${s.label} ${won(d.parts[s.key])}`);
-    return `${d.label}${d.isCurrent ? ' (예정 포함)' : ''} · 합계 ${won(d.total)}${lines.length ? ` — ${lines.join(', ')}` : ''}`;
+    return `${d.full}${d.isCurrent && unit === 'month' ? ' (예정 포함)' : ''} · 합계 ${won(d.total)}${lines.length ? ` — ${lines.join(', ')}` : ''}`;
   }
 
   function showTip(d, x) {
     const tip = $('trend-tip');
     tip.replaceChildren(
-      el('b', {}, `${d.label}${d.isCurrent ? ' · 예정 포함' : ''}`),
+      el('b', {}, `${d.full}${d.isCurrent && unit === 'month' ? ' · 예정 포함' : ''}`),
       el('span', { class: 'tip-total' }, won(d.total)),
       ...series.filter((s) => d.parts[s.key] > 0).map((s) => el('span', { class: 'tip-row', style: `--dot: ${s.color}` }, s.label, el('b', {}, won(d.parts[s.key])))));
     tip.hidden = false;
@@ -126,15 +155,15 @@
     const bars = data.map((d, i) => {
       const x = PAD.left + band * i + (band - barW) / 2;
       const labelled = d.total > 0 && (i === maxI || d.isCurrent);
-      const showMonth = band >= MIN_LABEL_BAND || (data.length - 1 - i) % 2 === 0;
-      return svg('g', { class: 'bar', tabindex: '0', role: 'listitem', 'aria-label': tipText(d), 'data-key': d.key },
+      const showMonth = unit === 'day' ? i === 0 || (i + 1) % 5 === 0 : band >= MIN_LABEL_BAND || (data.length - 1 - i) % 2 === 0;
+      return svg('g', { class: 'bar', tabindex: '0', role: 'listitem', 'aria-label': `${tipText(d)}. 누르면 이 기간 결제 내역`, 'data-key': d.key },
         svg('rect', { x: PAD.left + band * i, y: PAD.top, width: band, height: plotH, class: 'hit' }),
         stackOf(d, x, barW, scaleY),
         labelled && svg('text', { x: x + barW / 2, y: scaleY(d.total) - 8, 'text-anchor': 'middle', class: 'value' }, shortWon(d.total)),
         showMonth && svg('text', { x: x + barW / 2, y: HEIGHT - 8, 'text-anchor': 'middle', class: d.isCurrent ? 'month current' : 'month' }, d.label));
     });
 
-    const chart = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, width, height: HEIGHT, role: 'group', 'aria-label': `달마다 나간 돈 막대 그래프, ${data.length}개월. 막대마다 금액을 읽을 수 있고, 표로 보기도 있어요.` },
+    const chart = svg('svg', { viewBox: `0 0 ${width} ${HEIGHT}`, width, height: HEIGHT, role: 'group', 'aria-label': unit === 'day' ? `${monthText(dayMonth)} 날마다 나간 돈 막대 그래프. 막대마다 금액을 읽을 수 있고, 표로 보기도 있어요.` : `달마다 나간 돈 막대 그래프, ${data.length}개월. 막대마다 금액을 읽을 수 있고, 표로 보기도 있어요.` },
       axis(width, scaleY, top, step),
       svg('g', { role: 'list' }, bars));
     host.replaceChildren(chart);
@@ -145,19 +174,47 @@
       g.addEventListener('focus', () => showTip(d, center()));
       g.addEventListener('pointerleave', () => { $('trend-tip').hidden = true; });
       g.addEventListener('blur', () => { $('trend-tip').hidden = true; });
+      g.addEventListener('click', () => drill(d));
+      g.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        drill(d);
+      });
     }
   }
 
+  // 막대(달 또는 날)를 누르면 같은 카드·분류·유형 조건으로 그 기간의 결제 내역을 연다.
+  function drill(d) {
+    const f = currentFilter();
+    const range = unit === 'day' ? { from: d.key, to: d.key } : F.monthBounds(d.key);
+    FB().open('records', { ...f, ...range }, { view: 'payments', group: unit === 'day' ? 'none' : 'day' });
+  }
+
   function drawTable(data) {
-    const head = el('tr', {}, el('th', {}, '달'), ...series.map((s) => el('th', { class: 'num' }, s.label)), el('th', { class: 'num' }, '합계'));
+    const head = el('tr', {}, el('th', {}, unit === 'day' ? '날' : '달'), ...series.map((s) => el('th', { class: 'num' }, s.label)), el('th', { class: 'num' }, '합계'));
     const rows = data.map((d) => el('tr', {},
-      el('td', {}, d.isCurrent ? `${d.label} (예정 포함)` : d.label),
+      el('td', {}, d.isCurrent && unit === 'month' ? `${d.full} (예정 포함)` : d.full),
       ...series.map((s) => el('td', { class: 'num' }, won(d.parts[s.key]))),
       el('td', { class: 'num' }, el('b', {}, won(d.total)))));
     $('trend-table').replaceChildren(el('table', {}, el('thead', {}, head), el('tbody', {}, ...rows)));
   }
 
+  function renderDayStats(data) {
+    const sum = data.reduce((acc, d) => acc + d.total, 0);
+    const paidDays = data.filter((d) => d.total > 0).length;
+    const peak = data.reduce((best, d) => (d.total > best.total ? d : best), data[0]);
+    const stats = [
+      [`${monthText(dayMonth)} 합계`, won(sum)],
+      ['결제한 날', `${paidDays}일`],
+      ['가장 많이 나간 날', peak.total ? `${peak.full} · ${won(peak.total)}` : '—'],
+      ['하루 평균', won(Math.round(sum / data.length))],
+    ];
+    $('trend-stats').replaceChildren(...stats.map(([k, v]) => el('div', { class: 'stat' }, el('dt', {}, k), el('dd', {}, v))));
+    $('trend-sub').textContent = `${monthText(dayMonth)} 날마다 · 원화 환산${dayMonth === nowKey() ? ', 오늘 이후는 남은 결제일' : ''}`;
+  }
+
   function renderStats(data) {
+    if (unit === 'day') { renderDayStats(data); return; }
     const done = data.filter((d) => !d.isCurrent);
     const sum = data.reduce((acc, d) => acc + d.total, 0);
     const avg = done.length ? Math.round(done.reduce((acc, d) => acc + d.total, 0) / done.length) : 0;
@@ -174,11 +231,23 @@
     $('trend-sub').textContent = `${data[0].label} ~ ${current.label} · 원화 환산, 이번 달은 남은 결제일까지 포함`;
   }
 
+  // 많이 쓴 곳: 월별이면 최근 몇 달, 일별이면 보고 있는 그 달
+  function topSites(records) {
+    const { getCloud, isCovered } = D();
+    const usdKrw = getCloud().meta.usdKrw;
+    if (unit === 'month') return H.topSites(records, Date.now(), usdKrw, { months, limit: 5, isCovered });
+    const b = F.monthBounds(dayMonth);
+    const events = F.payments(records, { ...F.EMPTY, from: b.from, to: b.to }, { now: Date.now(), isCovered, categoryOf }).filter((e) => e.counted);
+    const bySite = events.reduce((acc, e) => ({ ...acc, [e.record.site]: { ...(acc[e.record.site] || {}), [e.currency]: ((acc[e.record.site] || {})[e.currency] || 0) + e.amount } }), {});
+    return Object.entries(bySite)
+      .map(([site, byCurrency]) => ({ site, krw: L.krwTotal(byCurrency, usdKrw).krw }))
+      .sort((a, b2) => b2.krw - a.krw).slice(0, 5);
+  }
+
   function renderTop() {
-    const { getRecords, getCloud, isCovered } = D();
-    const top = H.topSites(getRecords(), Date.now(), getCloud().meta.usdKrw, { months, limit: 5, isCovered });
+    const top = topSites(filteredRecords());
     const max = top.length ? top[0].krw : 0;
-    $('top-range').textContent = `· 최근 ${months}개월`;
+    $('top-range').textContent = unit === 'day' ? `· ${monthText(dayMonth)}` : `· 최근 ${months}개월`;
     $('top-list').replaceChildren(...top.map((t) => el('li', {},
       recordAvatar({ site: t.site, kind: 'subscription' }),
       el('span', { class: 'rank-site' }, serviceName(t.site), serviceName(t.site) !== t.site && el('small', {}, t.site)),
@@ -187,15 +256,30 @@
     $('top-empty').hidden = top.length > 0;
   }
 
+  function syncUnit() {
+    const isDay = unit === 'day';
+    for (const b of $('trend-unit').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.unit === unit));
+    $('trend-range').hidden = isDay;
+    $('trend-month-nav').hidden = !isDay;
+    if (!isDay) return;
+    $('trend-month-label').textContent = monthText(dayMonth);
+    $('trend-prev').disabled = dayMonth <= shiftMonth(nowKey(), -DAY_RANGE.before);
+    $('trend-next').disabled = dayMonth >= shiftMonth(nowKey(), DAY_RANGE.after);
+  }
+
   function render() {
     if (!D() || $('page-trends').hidden) return;
+    if (!dayMonth) dayMonth = nowKey();
     const data = buildData();
     $('trend-tip').hidden = true;
     $('trend-legend').replaceChildren(...series.map((s) => el('li', { style: `--dot: ${s.color}` }, s.label)));
     drawChart(data);
     drawTable(data);
     $('trend-table').hidden = !showTable;
-    $('trend-note').textContent = '기록에서 결제일을 다시 계산했어요. 서버·API는 연결한 뒤부터 달마다 쌓여요. 확인 대기 중인 기록은 빠져 있어요.';
+    $('trend-note').textContent = unit === 'day'
+      ? '날마다는 구독·일회성만 보여요. 서버·API 사용료는 달 단위로만 쌓여서 여기에는 빠져요. 확인 대기 중인 기록도 빠져 있어요. 막대를 누르면 그날의 결제 내역을 볼 수 있어요.'
+      : '기록에서 결제일을 다시 계산했어요. 서버·API는 연결한 뒤부터 달마다 쌓여요. 확인 대기 중인 기록은 빠져 있어요. 막대를 누르면 그 달의 결제 내역을 볼 수 있어요.';
+    syncUnit();
     renderStats(data);
     renderTop();
   }
@@ -216,6 +300,17 @@
       console.error('달마다 보기 저장 실패', error);
     }
   });
+
+  $('trend-unit').addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-unit]');
+    if (!btn) return;
+    unit = btn.dataset.unit;
+    render();
+  });
+  const moveMonth = (delta) => { dayMonth = shiftMonth(dayMonth, delta); render(); };
+  $('trend-prev').addEventListener('click', () => moveMonth(-1));
+  $('trend-next').addEventListener('click', () => moveMonth(1));
+  document.addEventListener('filters-changed', render);
 
   $('trend-range').addEventListener('click', (event) => {
     const btn = event.target.closest('button[data-months]');

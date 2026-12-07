@@ -7,10 +7,17 @@
   // 예전 주소(#subscription 같은 필터)로 들어와도 기록 화면을 보여 준다.
   const LEGACY = { subscription: 'records', one_time: 'records', card_registered: 'records', unknown: 'records', all: 'records' };
 
+  // 주소는 #기록?card=1111&from=2026-11-01 처럼 화면 이름 뒤에 조건을 붙일 수 있다.
+  const split = () => {
+    const [name, ...rest] = location.hash.slice(1).split('?');
+    return { name, query: rest.join('?') };
+  };
   const current = () => {
-    const name = location.hash.slice(1);
+    const { name } = split();
     return PAGES.includes(name) ? name : LEGACY[name] || 'home';
   };
+  const query = () => split().query;
+  const withQuery = (page, text) => (text ? `${page}?${text}` : page);
 
   function show() {
     const page = current();
@@ -38,6 +45,15 @@
   tabs.addEventListener('scroll', markMore, { passive: true });
   window.addEventListener('resize', markMore);
 
+  // 처음 화면을 보여 줄 때 보내는 page-shown을 듣는 쪽(필터 막대)이 바로 쓸 수 있게 먼저 내보낸다.
+  globalThis.PaymentRouter = {
+    current,
+    query,
+    go: (page, text = '') => { location.hash = withQuery(page, text); },
+    // 조건만 바뀔 때: 주소는 고치되 화면을 다시 열거나 뒤로 가기 기록을 쌓지 않는다.
+    setQuery: (text) => history.replaceState(null, '', `#${withQuery(current(), text)}`),
+  };
+
   window.addEventListener('hashchange', () => {
     window.scrollTo({ top: 0 });
     show();
@@ -53,5 +69,4 @@
     if (e.target.closest && e.target.closest('.tabs, .filters')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
 
-  globalThis.PaymentRouter = { current, go: (page) => { location.hash = page; } };
 })();

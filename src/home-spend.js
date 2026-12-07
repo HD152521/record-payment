@@ -6,6 +6,7 @@
   const H = globalThis.PaymentHistory;
   const K = globalThis.PaymentCatalog;
   const HM = globalThis.PaymentHome;
+  const F = globalThis.PaymentFilters;
   const { el, brandAvatar } = globalThis.PaymentUI;
   const $ = (id) => document.getElementById(id);
   const won = (n) => L.formatMoney(n, 'KRW');
@@ -45,11 +46,14 @@
     $('cat-seg').hidden = rows.length === 0;
     $('cat-grid').replaceChildren(...rows.map((r) => el('li', { class: 'cat' },
       el('i', { style: `background:${r.color}`, 'aria-hidden': 'true' }),
-      el('span', { class: 'cat-name' }, r.label, el('small', {}, ` · ${r.pct}%`)),
+      el('span', { class: 'cat-name' }, el('a', { class: 'drill', href: drillHref({ category: r.key }), 'aria-label': `${r.label} 이번 달 결제 내역` }, r.label), el('small', {}, ` · ${r.pct}%`)),
       logosFor(ctx, groups, r.key),
       el('b', { class: 'num' }, won(r.krw)))));
     $('cat-empty').hidden = rows.length > 0;
   }
+
+  // 이번 달 + 그 카드·분류의 결제 내역으로 들어가는 주소
+  const drillHref = (patch) => globalThis.PaymentFilterBar.href('records', { ...F.presets(Date.now()).this, ...patch }, { view: 'payments', group: 'day' });
 
   const mdText = (ts) => `${new Date(ts).getMonth() + 1}월 ${new Date(ts).getDate()}일`;
 
@@ -69,7 +73,7 @@
     return el('li', { class: `cc${c.isNone ? ' is-none' : ''}${c.registered === false ? ' is-unregistered' : ''}` },
       el('span', { class: 'plate', 'aria-hidden': 'true' }, c.isNone ? '?' : c.last4),
       el('div', { class: 't' },
-        el('b', {}, c.label),
+        el('b', {}, el('a', { class: 'drill', href: drillHref({ card: c.isNone ? F.NO_CARD : c.last4 }), 'aria-label': `${c.label} 이번 달 결제 내역` }, c.label)),
         el('span', {}, meta),
         el('span', { class: 'bar', 'aria-hidden': 'true' }, el('i', { style: `width:${max ? Math.max(2, Math.round((c.krw / max) * 100)) : 0}%` }))),
       el('span', { class: 'amt num' }, won(c.krw)));

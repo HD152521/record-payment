@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="cards.css">
   <link rel="stylesheet" href="sheet.css">
   <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="filterbar.css">
 </head>
 <body>
   <header class="topbar">
@@ -140,6 +141,15 @@
           <button type="button" data-view="card" aria-pressed="false">카드별</button>
           <button type="button" data-view="category" aria-pressed="false">분류별</button>
         </div>
+        <div class="filters" id="trend-unit" role="group" aria-label="단위">
+          <button type="button" data-unit="month" aria-pressed="true">월별</button>
+          <button type="button" data-unit="day" aria-pressed="false">일별</button>
+        </div>
+        <div class="month-nav" id="trend-month-nav" hidden>
+          <button type="button" class="icon-btn" id="trend-prev" aria-label="이전 달">‹</button>
+          <b id="trend-month-label"></b>
+          <button type="button" class="icon-btn" id="trend-next" aria-label="다음 달">›</button>
+        </div>
         <div class="filters" id="trend-range" role="group" aria-label="기간">
           <button type="button" data-months="6" aria-pressed="false">6개월</button>
           <button type="button" data-months="12" aria-pressed="true">12개월</button>
@@ -147,6 +157,7 @@
         <button type="button" class="btn ghost small" id="trend-table-btn" aria-pressed="false">표로 보기</button>
       </div>
     </div>
+    <div data-filterbar="trends"></div>
     <figure class="chart-card">
       <ul class="mix-legend chart-legend" id="trend-legend"></ul>
       <div class="chart" id="trend-chart"></div>
@@ -179,7 +190,24 @@
         <button type="button" data-filter="card_registered">결제수단 등록</button>
         <button type="button" data-filter="unknown">미확인</button>
       </div>
-      <div class="table-wrap">
+      <div data-filterbar="records"></div>
+      <div class="viewbar">
+        <div class="filters" id="ledger-view" role="group" aria-label="보기 방식">
+          <button type="button" data-view="records" aria-pressed="true">기록</button>
+          <button type="button" data-view="payments" aria-pressed="false">결제 내역</button>
+        </div>
+        <label class="fb-field" id="group-field" hidden><span class="fb-label">묶기</span>
+          <select id="payments-group" aria-label="묶는 기준">
+            <option value="day">날짜별</option>
+            <option value="month">월별</option>
+            <option value="card">카드별</option>
+            <option value="category">분류별</option>
+            <option value="none">묶지 않음</option>
+          </select>
+        </label>
+      </div>
+      <p class="summary-line" id="ledger-summary" role="status"></p>
+      <div class="table-wrap" id="records-table">
         <table>
           <thead>
             <tr><th>사이트</th><th>유형</th><th class="num">금액</th><th>카드 · 결제대행</th><th>첫 결제일</th><th><span class="sr-only">수정</span></th></tr>
@@ -187,6 +215,7 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
+      <div class="payments" id="payments" hidden></div>
       <p class="empty" id="empty" hidden>아직 기록이 없어요. 결제하거나 카드를 등록하면 여기에 자동으로 쌓여요.</p>
     </section>
   </section>
@@ -592,6 +621,7 @@
   <script src="lib/store.js"></script>
   <script src="lib/catalog.js"></script>
   <script src="lib/history.js"></script>
+  <script src="lib/filters.js"></script>
   <script src="lib/forecast.js"></script>
   <script src="lib/settings.js"></script>
   <script src="lib/backup.js"></script>
@@ -615,6 +645,8 @@
   <script src="lib/cloud/vercel.js"></script>
   <script src="lib/cloud/guides.js"></script>
   <script src="dashboard.js"></script>
+  <script src="filter-bar.js"></script>
+  <script src="payments-view.js"></script>
   <script src="home-hero.js"></script>
   <script src="home-spend.js"></script>
   <script src="home-page.js"></script>

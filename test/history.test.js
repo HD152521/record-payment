@@ -168,3 +168,19 @@ test('확인 대기 기록은 어느 보기에서도 빠진다', () => {
   const v = H.groupedMonthly([KR('claude.ai', { review: 'pending' })], NOW, { ...opts, by: 'category' });
   assert.deepEqual(v.months.map((m) => m.total), [0, 0, 5000 * 0 + 5000]);
 });
+
+test('한 달을 날마다 나누면 결제일에만 금액이 잡히고 합계가 그 달 합계와 같다', () => {
+  const list = [rec({ startedAt: day(9, 5) }), rec({ id: 'b', kind: 'one_time', cycle: null, amount: 3000, startedAt: day(11, 5) })];
+  const days = H.groupedMonthly(list, NOW, { daily: '2026-11' }).months;
+  assert.equal(days.length, 30);
+  assert.equal(days[0].key, '2026-11-01');
+  assert.equal(days[11].isCurrent, true);
+  assert.deepEqual(days.filter((d) => d.total > 0).map((d) => [d.key, d.total]), [['2026-11-05', 13000]]);
+  const month = H.groupedMonthly(list, NOW, { months: 1 }).months[0];
+  assert.equal(days.reduce((s, d) => s + d.total, 0), month.total);
+});
+
+test('날 단위에서는 서버·API 연결 값을 넣지 않고, 연결 값에 포함된 기록은 그 달 기준으로 뺀다', () => {
+  const days = H.groupedMonthly([rec({})], NOW, { daily: '2026-11', cloudKRW: () => 99999, isCovered: (r, m) => m.key === '2026-11' }).months;
+  assert.equal(days.reduce((s, d) => s + d.total, 0), 0);
+});
