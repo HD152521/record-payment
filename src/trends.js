@@ -198,7 +198,7 @@
       card: { [F.NO_CARD]: { card: F.NO_CARD } },
       category: {},
     }[view] || {};
-    const patch = view === 'card' && /^d{4}$/.test(s.key) ? { card: s.key } : view === 'category' && s.key !== 'other' ? { category: s.key } : byView[s.key];
+    const patch = view === 'card' && /^\d{4}$/.test(s.key) ? { card: s.key } : view === 'category' && s.key !== 'other' ? { category: s.key } : byView[s.key];
     return patch ? el('button', { type: 'button', class: 'legend-link', title: `${s.label} 결제 내역 보기`, onclick: () => openPayments(patch) }, s.label) : s.label;
   }
 
@@ -292,9 +292,16 @@
     const data = buildData();
     $('trend-tip').hidden = true;
     $('trend-legend').replaceChildren(...series.map((s) => el('li', { style: `--dot: ${s.color}` }, legendLabel(s))));
-    // 일별이나 조건이 걸린 화면은 비어도 그래프를 그대로 보여 준다(처음부터 기록이 없을 때만 안내)
-    const hasData = unit === 'day' || F.isActive(currentFilter()) || data.some((d) => d.total > 0);
+    // 기록이나 연결이 하나라도 있으면 0원이어도 그래프를 그리고 이유를 알려 준다(아무것도 없을 때만 빈 안내).
+    // 전에는 조건을 걸었을 때만 빈 그래프가 보여서, 「전체」로 돌리면 그래프가 사라진 것처럼 보였다.
+    const records = D().getRecords();
+    const filterActive = F.isActive(currentFilter());
+    const hasAmount = data.some((d) => d.total > 0);
+    const hasData = unit === 'day' || filterActive || hasAmount || records.length > 0 || D().cloudView().accounts.length > 0;
     $('trend-empty').hidden = hasData;
+    const hint = hasData ? H.emptyChartHint({ hasAmount, records, filterActive }) : '';
+    $('trend-hint').textContent = hint;
+    $('trend-hint').hidden = !hint;
     for (const id of ['trend-chart', 'trend-legend', 'trend-note', 'trend-stats', 'trend-table-btn']) $(id).hidden = !hasData;
     drawChart(data);
     drawTable(data);

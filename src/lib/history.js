@@ -195,7 +195,16 @@
   /** 그 달 사용료 기록이 있는 서비스(aws, openai …) */
   const providersIn = (history, key) => new Set(Object.values((history || {})[key] || {}).map((v) => v.provider).filter(Boolean));
 
-  const api = { CATEGORY_LABELS, providersIn, monthWindows, dayWindows, monthlyHistory, groupedMonthly, topSites, mergeCloudHistory, cloudMonthKRW, monthKey: (ts) => keyOf(new Date(ts)) };
+  /** 그래프 막대가 모두 0원일 때 그 이유. 금액이 있으면 빈 문자열. 확인 대기 기록은 그래프에서 빠진다. */
+  function emptyChartHint({ hasAmount, records, filterActive }) {
+    if (hasAmount) return '';
+    if (filterActive) return '고른 조건에 맞는 결제가 이 기간에 없어요. 조건을 바꾸거나 지워 보세요.';
+    const pending = (records || []).filter((r) => !L.isConfirmed(r) && (r.kind === 'subscription' || r.kind === 'one_time')).length;
+    if (pending) return `확인 대기 ${pending}개는 아직 그래프에 안 들어가요. 기록 탭에서 「맞아요」를 누르면 들어가요.`;
+    return '이 기간에 확인된 결제가 없어요.';
+  }
+
+  const api = { CATEGORY_LABELS, providersIn, emptyChartHint, monthWindows, dayWindows, monthlyHistory, groupedMonthly, topSites, mergeCloudHistory, cloudMonthKRW, monthKey: (ts) => keyOf(new Date(ts)) };
   root.PaymentHistory = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

@@ -111,6 +111,32 @@ try {
   await eventually(hash, (h) => h.startsWith('#records') && /card=/.test(h), '홈 카드 링크');
   await eventually(summary, (t) => t.includes('결제'), '링크 뒤 요약');
 
+  // 10) 달마다 필터 줄: 유형 '전체'가 눌려 있고 "all" 칸이 덧붙지 않는다. 카드 칸에 끝 4자리가 두 번 나오지 않는다.
+  await page.goto(`${base}#trends`);
+  const trendBar = page.locator('[data-filterbar="trends"]');
+  await trendBar.locator('[aria-label="유형"] button').first().waitFor();
+  assert.deepEqual(await trendBar.locator('[aria-label="유형"] button').allInnerTexts(), ['전체', '구독', '일회성', '결제수단 등록', '미확인']);
+  assert.equal(await trendBar.locator('[aria-label="유형"] button[aria-pressed="true"]').innerText(), '전체');
+  const cardChip = (await trendBar.locator('[aria-label="카드"] button[data-value="1111"]').innerText()).replace(/\s+/g, ' ');
+  assert.equal((cardChip.match(/1111/g) || []).length, 1, `카드 칸에 1111이 한 번만: ${cardChip}`);
+  // 유형 칩을 눌렀다 다시 누르면 '전체'로 돌아온다
+  await trendBar.locator('[aria-label="유형"] button[data-value="subscription"]').click();
+  await eventually(hash, (h) => h.includes('kind=subscription'), '유형 구독');
+  await trendBar.locator('[aria-label="유형"] button[data-value="subscription"]').click();
+  await eventually(hash, (h) => !h.includes('kind='), '유형 다시 누르면 전체');
+  assert.equal(await trendBar.locator('[aria-label="유형"] button[aria-pressed="true"]').innerText(), '전체');
+
+  // 11) 확인 대기 기록만 있으면: 조건이 「전체」여도 그래프는 그대로, 0원인 이유를 알려 준다
+  await page.evaluate(() => chrome.storage.local.get('records').then(({ records }) =>
+    chrome.storage.local.set({ records: records.map((r) => ({ ...r, review: 'pending' })) })));
+  await page.goto(`${base}#trends`);
+  await page.reload();
+  const clear = page.locator('[data-filterbar="trends"] .fb-clear');
+  if (await clear.isVisible()) await clear.click(); // 앞 단계에서 건 조건(공통 필터)이 남아 있으면 푼다
+  await eventually(() => page.locator('#trend-hint').innerText().catch(() => ''), (t) => /확인 대기 3개/.test(t), `확인 대기 안내 (${await hash()})`);
+  assert.equal(await page.locator('#trend-chart').isVisible(), true, '「전체」에서도 그래프가 보인다');
+  assert.equal(await page.locator('#trend-empty').isVisible(), false);
+
   assert.deepEqual(errors, []);
   process.stdout.write('filters e2e ok\n');
 } catch (err) {

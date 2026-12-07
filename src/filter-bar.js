@@ -97,7 +97,8 @@
     if (isRecords && kindBox) nodes.push(...row('유형', kindBox));
     if (!isRecords) {
       refs.kind = chipBox('유형');
-      fillChips(refs.kind, F.KINDS.filter((k) => k !== 'all').map((k) => ({ value: k, label: KIND_LABELS[k] })), 'all');
+      // 유형 '전체'(all)는 첫 칸 "전체"(값 '')가 맡는다. 'all'을 값으로 넘기면 목록에 없는 값이라 "all" 칸이 덧붙는다.
+      fillChips(refs.kind, F.KINDS.filter((k) => k !== 'all').map((k) => ({ value: k, label: KIND_LABELS[k] })), '');
       nodes.push(...row('유형', refs.kind));
     }
     refs.clear = el('button', { type: 'button', class: 'btn link fb-clear', hidden: true }, '조건 지우기');
@@ -108,7 +109,8 @@
     const pick = (key) => (event) => {
       const btn = event.target.closest('button[data-value]');
       if (!btn) return;
-      set({ [key]: btn.getAttribute('aria-pressed') === 'true' ? (key === 'kind' ? 'all' : '') : btn.dataset.value });
+      const value = btn.getAttribute('aria-pressed') === 'true' ? '' : btn.dataset.value;
+      set({ [key]: key === 'kind' && !value ? 'all' : value });
     };
     refs.card.addEventListener('click', pick('card'));
     refs.category.addEventListener('click', pick('category'));
@@ -137,9 +139,9 @@
     const cats = categoryOptions();
     const period = periodKey(f, Date.now());
     for (const { refs } of hosts) {
-      fillChips(refs.card, cards.map((c) => ({ ...c, label: c.plate ? c.label.replace(/s*[·•∙.]{2,}s*d{4}$/, '').trim() || '카드' : c.label })), f.card);
+      fillChips(refs.card, cards.map((c) => ({ ...c, label: c.plate ? c.label.replace(/\s*[·•∙.]{2,}\s*\d{4}$/, '').trim() || '카드' : c.label })), f.card);
       fillChips(refs.category, cats, f.category);
-      if (refs.kind) for (const b of refs.kind.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.value === f.kind));
+      if (refs.kind) for (const b of refs.kind.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.value === (f.kind === 'all' ? '' : f.kind)));
       if (refs.from) {
         refs.from.value = f.from;
         refs.to.value = f.to;

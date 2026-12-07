@@ -124,6 +124,8 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
 .mix-legend li { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); }
 .mix-legend li::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--dot); }
 .chart-legend { justify-content: flex-end; margin-bottom: 4px; }
+/* 막대가 모두 0원일 때 이유: 박스 대신 왼쪽 색선 */
+.chart-hint { margin: 4px 0 8px; padding: 2px 0 2px 10px; border-left: 2px solid var(--accent); font-size: 13px; color: var(--ink-soft); }
 .chart { width: 100%; min-height: 300px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .grid { stroke: var(--rule); stroke-dasharray: 2 4; }
