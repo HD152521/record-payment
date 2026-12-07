@@ -195,28 +195,27 @@
       </div>
     </div>
     <section class="ledger">
-      <div class="filters" id="filters" role="group" aria-label="유형 필터">
-        <button type="button" data-filter="all">전체</button>
-        <button type="button" data-filter="subscription">구독</button>
-        <button type="button" data-filter="one_time">일회성</button>
-        <button type="button" data-filter="card_registered">결제수단 등록</button>
-        <button type="button" data-filter="unknown">미확인</button>
+      <div data-filterbar="records">
+        <div class="filters" id="filters" role="group" aria-label="유형 필터">
+          <button type="button" data-filter="all">전체</button>
+          <button type="button" data-filter="subscription">구독</button>
+          <button type="button" data-filter="one_time">일회성</button>
+          <button type="button" data-filter="card_registered">결제수단 등록</button>
+          <button type="button" data-filter="unknown">미확인</button>
+        </div>
       </div>
-      <div data-filterbar="records"></div>
       <div class="viewbar">
         <div class="filters" id="ledger-view" role="group" aria-label="보기 방식">
           <button type="button" data-view="records" aria-pressed="true">기록</button>
           <button type="button" data-view="payments" aria-pressed="false">결제 내역</button>
         </div>
-        <label class="fb-field" id="group-field" hidden><span class="fb-label">묶기</span>
-          <select id="payments-group" aria-label="묶는 기준">
-            <option value="day">날짜별</option>
-            <option value="month">월별</option>
-            <option value="card">카드별</option>
-            <option value="category">분류별</option>
-            <option value="none">묶지 않음</option>
-          </select>
-        </label>
+        <div class="filters" id="payments-group" role="group" aria-label="묶는 기준" hidden>
+          <button type="button" data-group="day" aria-pressed="true">날짜별</button>
+          <button type="button" data-group="month" aria-pressed="false">월별</button>
+          <button type="button" data-group="card" aria-pressed="false">카드별</button>
+          <button type="button" data-group="category" aria-pressed="false">분류별</button>
+          <button type="button" data-group="none" aria-pressed="false">묶지 않음</button>
+        </div>
       </div>
       <p class="summary-line" id="ledger-summary" role="status"></p>
       <div class="table-wrap" id="records-table">

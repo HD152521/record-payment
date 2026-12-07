@@ -1,14 +1,37 @@
 /* 기록·달마다 공통 필터 막대, 결제 내역 목록, 일별 달 이동, 홈 타일에서 들어가는 링크 */
 
-.filterbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 4px 0 10px; }
+/* 필터 막대: 왼쪽에 이름, 오른쪽에 알약. 줄마다 하나만 고르고 다시 누르면 풀려요 */
+.filterbar { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 8px 14px; margin: 6px 0 12px; padding: 12px 14px; background: var(--paper-sunk); border-radius: 10px; }
 .filterbar[hidden] { display: none; }
-.fb-field { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
-.fb-label { color: var(--ink-faint); font-size: 11px; font-weight: 600; }
+.flabel { font-size: 12px; font-weight: 700; color: var(--ink-faint); white-space: nowrap; }
+.frow-body { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.fchips, .filterbar .filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; background: none; overflow: visible; border-radius: 0; }
+.fchip, .filterbar .filters button {
+  display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 12px; min-height: 28px;
+  border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-raised); color: var(--ink-soft); cursor: pointer;
+  /* 바로 바뀐다: 상태가 바뀌는 순간에도 글자 대비가 일정해야 해서 전환 효과는 뺐다 */
+}
+.fchip:hover, .filterbar .filters button:hover { border-color: var(--ink-faint); color: var(--ink); }
+.fchip[aria-pressed="true"], .filterbar .filters button[aria-pressed="true"] {
+  background: var(--accent-soft); border-color: var(--accent); color: var(--accent); box-shadow: none;
+}
+.fplate { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 1px 5px; border-radius: 4px; background: var(--paper-sunk); color: var(--ink-soft); letter-spacing: 0.02em; }
+.fchip[aria-pressed="true"] .fplate { background: var(--paper-raised); color: var(--accent); }
 .fb-range { display: flex; align-items: center; gap: 6px; color: var(--ink-faint); }
-.fb-range input { width: 142px; }
-.fb-field select { min-width: 120px; max-width: 100%; font-size: 12px; }
+.fb-range[hidden] { display: none; }
+.fb-range input {
+  width: 150px; height: 30px; box-sizing: border-box; font: inherit; font-size: 12px; padding: 0 32px 0 10px;
+  border: 1px solid var(--rule); border-radius: 8px; background-color: var(--paper-raised); color: var(--ink);
+}
+.fb-range input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.fb-clear { grid-column: 2; justify-self: start; }
 .fb-clear[hidden] { display: none; }
-.fb-clear { align-self: center; }
+
+@media (max-width: 640px) {
+  .filterbar { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .flabel { margin-top: 6px; }
+  .fb-clear { grid-column: 1; }
+}
 
 .viewbar { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin: 2px 0 6px; }
 .summary-line { margin: 6px 2px 10px; font-size: 13px; color: var(--ink-soft); min-height: 1.4em; overflow-wrap: anywhere; }
@@ -24,7 +47,7 @@
 .pay-head h3 { margin: 0; font-size: 13px; font-weight: 700; flex: 1; }
 .pay-head .num { font-size: 13px; }
 .pay-list { list-style: none; margin: 0; padding: 0; }
-.pay { display: grid; grid-template-columns: auto minmax(0, 1.4fr) minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--rule-soft); font-size: 13px; }
+.pay { display: grid; grid-template-columns: auto minmax(140px, 280px) minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--rule-soft); font-size: 13px; }
 .pay:last-child { border-bottom: 0; }
 .pay:hover { background: var(--paper-hover); }
 .pay-name { font: inherit; font-weight: 600; text-align: left; background: none; border: 0; padding: 0; color: var(--ink); cursor: pointer; overflow-wrap: anywhere; }
@@ -57,12 +80,19 @@
 /* 달마다: 막대를 누르면 그 기간의 결제 내역으로 */
 .chart .bar { cursor: pointer; }
 
-/* 필터 막대의 선택·날짜 칸: 위 검색칸과 같은 높이·모양 */
 .filters[hidden] { display: none; }
-.fb-field select, .fb-range input {
-  height: 32px; box-sizing: border-box; font: inherit; font-size: 12px; padding: 0 10px;
-  border: 1px solid transparent; border-radius: 7px; background-color: var(--paper-sunk); color: var(--ink);
-}
-.fb-field select:hover, .fb-range input:hover { border-color: var(--rule); }
-.fb-field select:focus-visible, .fb-range input:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
-.fb-range input { padding-right: 32px; }
+
+/* 눌러서 관련 화면·동작으로 넘어가는 글자 */
+.textlink { font: inherit; font-size: inherit; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule-strong, var(--rule)); text-underline-offset: 3px; }
+.textlink:hover { color: var(--accent); text-decoration-color: currentColor; }
+.textlink.warn { color: var(--kind-card); font-weight: 600; text-decoration-style: dashed; }
+.textlink:focus-visible, .badge.is-link:focus-visible, button.cardchip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.badge.is-link { border: 0; font-family: inherit; cursor: pointer; text-decoration: none; }
+.badge.is-link:hover { filter: brightness(0.94); text-decoration: underline; text-underline-offset: 2px; }
+button.cardchip { font-family: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+button.cardchip.none { color: var(--kind-card); font-weight: 600; text-decoration: underline dashed; text-underline-offset: 3px; }
+button.cardchip:hover { color: var(--accent); }
+.legend-link, .rank-link { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.legend-link:hover, .rank-link:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.pay-meta { display: flex; flex-wrap: wrap; align-items: center; }
+tbody tr.row-click { cursor: pointer; }

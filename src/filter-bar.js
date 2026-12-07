@@ -57,16 +57,17 @@
     return Object.entries(H.CATEGORY_LABELS).filter(([key]) => present.has(key)).map(([value, label]) => ({ value, label }));
   }
 
-  function fillSelect(select, first, options, value) {
-    const list = value && !options.some((o) => o.value === value) ? [...options, { value, label: value }] : options;
-    const all = [{ value: '', label: first }, ...list];
+  /** 알약 줄: 첫 칸은 "전체", 누른 칸을 다시 누르면 풀린다. 목록이 그대로면 다시 그리지 않는다(포커스 유지). */
+  function fillChips(box, items, value) {
+    const list = value && !items.some((o) => o.value === value) ? [...items, { value, label: value }] : items;
+    const all = [{ value: '', label: '전체' }, ...list];
     const signature = JSON.stringify(all);
-    // 목록이 그대로면 다시 그리지 않는다(열려 있는 선택창이 닫히지 않게).
-    if (select.dataset.signature !== signature) {
-      select.replaceChildren(...all.map((o) => el('option', { value: o.value }, o.label)));
-      select.dataset.signature = signature;
+    if (box.dataset.signature !== signature) {
+      box.replaceChildren(...all.map((o) => el('button', { type: 'button', class: 'fchip', 'data-value': o.value },
+        o.plate && el('span', { class: 'fplate', 'aria-hidden': 'true' }, o.plate), o.label)));
+      box.dataset.signature = signature;
     }
-    select.value = value;
+    for (const b of box.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.value === value));
   }
 
   const periodKey = (f, now) => {
@@ -75,59 +76,80 @@
     return Object.keys(p).find((k) => p[k].from === f.from && p[k].to === f.to) || 'custom';
   };
 
+  const row = (label, ...content) => [el('span', { class: 'flabel' }, label), el('div', { class: 'frow-body' }, ...content)];
+  const chipBox = (label) => el('div', { class: 'fchips', role: 'group', 'aria-label': label });
+
   function build(host) {
-    const parts = host.dataset.filterbar === 'records' ? ['period', 'card', 'category'] : ['card', 'category', 'kind'];
-    const refs = {};
-    const field = (label, control) => el('label', { class: 'fb-field' }, el('span', { class: 'fb-label' }, label), control);
+    const isRecords = host.dataset.filterbar === 'records';
+    const kindBox = host.querySelector('#filters'); // 기록 화면의 유형 칩은 html에 있다
+    const refs = { card: chipBox('카드'), category: chipBox('분류'), customOpen: false };
     const nodes = [];
-    if (parts.includes('period')) {
-      refs.periods = el('div', { class: 'filters fb-periods', role: 'group', 'aria-label': '기간' },
-        ...PERIODS.map(([key, label]) => el('button', { type: 'button', 'data-period': key, 'aria-pressed': 'false' }, label)));
+    if (isRecords) {
+      refs.periods = el('div', { class: 'fchips', role: 'group', 'aria-label': '기간' },
+        ...PERIODS.map(([key, label]) => el('button', { type: 'button', class: 'fchip', 'data-period': key, 'aria-pressed': 'false' }, label)),
+        el('button', { type: 'button', class: 'fchip', 'data-period': 'custom', 'aria-pressed': 'false' }, '직접 고르기'));
       refs.from = el('input', { type: 'date', 'aria-label': '시작 날짜' });
       refs.to = el('input', { type: 'date', 'aria-label': '끝 날짜' });
-      nodes.push(refs.periods, el('div', { class: 'fb-range' }, refs.from, el('span', { 'aria-hidden': 'true' }, '~'), refs.to));
+      refs.range = el('div', { class: 'fb-range', hidden: true }, refs.from, el('span', { 'aria-hidden': 'true' }, '~'), refs.to);
+      nodes.push(...row('기간', refs.periods, refs.range));
     }
-    refs.card = el('select', { 'aria-label': '카드' });
-    refs.category = el('select', { 'aria-label': '분류' });
-    nodes.push(field('카드', refs.card), field('분류', refs.category));
-    if (parts.includes('kind')) {
-      refs.kind = el('select', { 'aria-label': '유형' }, ...F.KINDS.map((k) => el('option', { value: k }, KIND_LABELS[k])));
-      nodes.push(field('유형', refs.kind));
+    nodes.push(...row('카드', refs.card), ...row('분류', refs.category));
+    if (isRecords && kindBox) nodes.push(...row('유형', kindBox));
+    if (!isRecords) {
+      refs.kind = chipBox('유형');
+      fillChips(refs.kind, F.KINDS.filter((k) => k !== 'all').map((k) => ({ value: k, label: KIND_LABELS[k] })), 'all');
+      nodes.push(...row('유형', refs.kind));
     }
     refs.clear = el('button', { type: 'button', class: 'btn link fb-clear', hidden: true }, '조건 지우기');
-    nodes.push(refs.clear);
+    nodes.push(el('span'), refs.clear);
     host.replaceChildren(...nodes);
     host.classList.add('filterbar');
 
-    refs.card?.addEventListener('change', () => set({ card: refs.card.value }));
-    refs.category.addEventListener('change', () => set({ category: refs.category.value }));
-    refs.kind?.addEventListener('change', () => set({ kind: refs.kind.value }));
+    const pick = (key) => (event) => {
+      const btn = event.target.closest('button[data-value]');
+      if (!btn) return;
+      set({ [key]: btn.getAttribute('aria-pressed') === 'true' ? (key === 'kind' ? 'all' : '') : btn.dataset.value });
+    };
+    refs.card.addEventListener('click', pick('card'));
+    refs.category.addEventListener('click', pick('category'));
+    refs.kind?.addEventListener('click', pick('kind'));
     refs.from?.addEventListener('change', () => set({ from: refs.from.value }));
     refs.to?.addEventListener('change', () => set({ to: refs.to.value }));
     refs.periods?.addEventListener('click', (event) => {
       const btn = event.target.closest('button[data-period]');
       if (!btn) return;
+      if (btn.dataset.period === 'custom') {
+        refs.customOpen = !refs.customOpen;
+        refresh();
+        if (refs.customOpen) refs.from.focus();
+        return;
+      }
+      refs.customOpen = false;
       set(btn.dataset.period === 'all' ? { from: '', to: '' } : F.presets(Date.now())[btn.dataset.period]);
     });
-    refs.clear.addEventListener('click', clear);
+    refs.clear.addEventListener('click', () => { refs.customOpen = false; clear(); });
     hosts.push({ host, refs });
   }
 
   function refresh() {
     const f = state.filter;
-    const cards = [...cardOptions(), { value: F.NO_CARD, label: '카드 안 정함' }];
+    const cards = [...cardOptions().map((c) => ({ ...c, plate: c.value })), { value: F.NO_CARD, label: '카드 안 정함' }];
     const cats = categoryOptions();
     const period = periodKey(f, Date.now());
     for (const { refs } of hosts) {
-      fillSelect(refs.card, '전체 카드', cards, f.card);
-      fillSelect(refs.category, '전체 분류', cats, f.category);
-      if (refs.kind) refs.kind.value = f.kind;
+      fillChips(refs.card, cards.map((c) => ({ ...c, label: c.plate ? c.label.replace(/s*[·•∙.]{2,}s*d{4}$/, '').trim() || '카드' : c.label })), f.card);
+      fillChips(refs.category, cats, f.category);
+      if (refs.kind) for (const b of refs.kind.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.value === f.kind));
       if (refs.from) {
         refs.from.value = f.from;
         refs.to.value = f.to;
-        for (const b of refs.periods.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.period === period));
+        const custom = period === 'custom' || refs.customOpen;
+        refs.range.hidden = !custom;
+        for (const b of refs.periods.querySelectorAll('button')) {
+          const key = b.dataset.period;
+          b.setAttribute('aria-pressed', String(key === 'custom' ? custom : !refs.customOpen && key === period));
+        }
       }
-      // 기록 화면의 유형은 따로 있는 칩 줄이 맡는다. 조건이 하나라도 있으면 지우기 단추를 보인다.
       refs.clear.hidden = !F.isActive(f);
     }
   }

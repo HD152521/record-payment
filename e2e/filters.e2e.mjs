@@ -52,7 +52,7 @@ try {
   assert.equal(await page.locator('.pay-group').count(), 3, '날짜별 3묶음');
 
   // 2) 카드로 거르기 → 1건, 주소에 남음
-  await page.selectOption('[data-filterbar="records"] select[aria-label="카드"]', '1111');
+  await page.locator('[data-filterbar="records"] [aria-label="카드"] button[data-value="1111"]').click();
   await eventually(summary, (t) => t.includes('결제 1건') && t.includes('13,500원'), '카드 1111');
   assert.match(await hash(), /card=1111/);
   assert.match(await hash(), /view=payments/);
@@ -66,7 +66,7 @@ try {
   await page.locator('#filters button[data-filter="one_time"]').click();
   await eventually(summary, (t) => t.includes('결제 1건') && t.includes('30,000원'), '일회성');
   await page.locator('#filters button[data-filter="all"]').click();
-  await page.selectOption('#payments-group', 'card');
+  await page.locator('#payments-group button[data-group="card"]').click();
   await eventually(() => page.locator('.pay-head h3').allInnerTexts(), (l) => l.length === 3 && l.includes('카드 안 정함'), '카드별 묶음');
 
   // 5) 기록 보기로 돌아가면 표가 보이고, 기간 밖 조건에서는 빈 상태 문구
@@ -82,7 +82,10 @@ try {
   await page.goto(`${base}#records?view=payments&card=2222`);
   await page.reload();
   await eventually(summary, (t) => t.includes('결제 1건') && t.includes('28,000원'), '새로고침 뒤 카드 조건');
-  assert.equal(await page.locator('[data-filterbar="records"] select[aria-label="카드"]').inputValue(), '2222');
+  assert.equal(await page.locator('[data-filterbar="records"] [aria-label="카드"] button[data-value="2222"]').getAttribute('aria-pressed'), 'true');
+  // 누른 칩을 다시 누르면 풀린다
+  await page.locator('[data-filterbar="records"] [aria-label="카드"] button[data-value="2222"]').click();
+  await eventually(hash, (h) => !h.includes('card='), '칩 다시 누르면 해제');
 
   // 7) 달마다: 일별로 바꾸면 그 달 날수만큼 막대, 막대를 누르면 그날의 결제 내역
   await page.goto(`${base}#trends`);

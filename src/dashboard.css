@@ -1,5 +1,5 @@
 /* 대시보드 뼈대(위 막대·화면 머리)와 기록·달마다·설정 화면. 이번 달 칸들은 home.css. */
-body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
+body { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 64px; }
 
 /* ── 위 막대: 로고 · 화면 탭 · 찾기 · 추가(진한 버튼 하나) ─────────── */
 .topbar {
