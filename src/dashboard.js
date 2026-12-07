@@ -61,17 +61,30 @@
     S.upsertRecord(L.markConfirmed(r)).catch(showError);
   }
 
-  function cardText(r) {
-    const card = r.card ? `${r.card.brand} ····${r.card.last4}` : null;
-    return [card, r.pg].filter(Boolean).join(' · ') || '—';
+  const cardText = (r) => (r.card ? `${r.card.brand || '카드'} ····${r.card.last4}` : '');
+
+  // 글자 모양의 단추: 누르면 관련 화면·동작으로 넘어간다
+  const linkButton = (cls, text, title, onclick) => el('button', { type: 'button', class: `textlink ${cls}`, title, onclick }, text);
+
+  // 카드 칸: 카드가 있으면 그 카드 결제만 걸러 보고, 없으면 바로 정할 수 있게 수정 창을 연다
+  function cardCell(r) {
+    const text = cardText(r);
+    const pg = r.pg && r.pg !== text ? r.pg : '';
+    const main = r.card && r.card.last4
+      ? linkButton('', text, `${text} 결제만 보기`, () => FB().set({ card: r.card.last4 }))
+      : linkButton('warn', '카드 정하기', '이 기록에 쓴 카드를 정해요', () => openEditor(r));
+    return [main, pg && el('span', {}, ` · ${pg}`)];
   }
+
+  const pendingBadge = (r) => el('button', { type: 'button', class: 'badge pending is-link', title: '맞는지 확인하거나 고쳐요', onclick: () => openEditor(r) }, '확인 대기');
+  const coveredBadge = () => el('a', { class: 'badge covered is-link', href: '#cloud', title: '사용료 연결 값에 이미 들어 있어 합계에서 뺐어요. 눌러서 서버·API 연결 보기' }, '연결 값에 포함');
 
   function renderRow(r) {
     const isPending = !L.isConfirmed(r);
     const covered = !isPending && isCovered(r);
     const flags = [
-      isPending && el('span', { class: 'badge pending' }, '확인 대기'),
-      covered && el('span', { class: 'badge covered', title: '사용료 연결 값에 이미 들어 있어 합계에서 뺐어요' }, '연결 값에 포함'),
+      isPending && pendingBadge(r),
+      covered && coveredBadge(),
       r.trial && el('span', { class: 'badge trial' }, '무료 체험'),
       r.status === 'canceled' && el('span', { class: 'badge canceled' }, '해지함'),
     ];
@@ -83,7 +96,7 @@
           el('span', { class: 'site-name' }, r.site, r.note && el('small', {}, r.note)))),
       el('td', { class: 'kind' }, kindBadge(r), ...flags),
       el('td', { class: 'num' }, amountText(r)),
-      el('td', { class: 'muted card' }, cardText(r)),
+      el('td', { class: 'muted card' }, ...cardCell(r)),
       el('td', { class: 'muted date' }, formatDate(r.startedAt)),
       el('td', { class: 'edit' }, el('button', { type: 'button', class: 'link', 'data-id': r.id, 'aria-label': `${r.site} 수정`, onclick: () => openEditor(r) }, '수정')));
   }
@@ -415,6 +428,9 @@
   globalThis.PaymentDashboard = {
     openEditor,
     getRecords: () => records,
+    cardCell,
+    pendingBadge,
+    coveredBadge,
     visibleRecords,
     getCloud: () => cloud,
     getSettings: () => settings,

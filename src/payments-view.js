@@ -56,15 +56,14 @@
     const pending = !L.isConfirmed(r);
     const flags = [
       upcoming && el('span', { class: 'badge upcoming' }, '예정'),
-      pending && el('span', { class: 'badge pending' }, '확인 대기'),
-      e.covered && el('span', { class: 'badge covered', title: '사용료 연결 값에 이미 들어 있어 합계에서 뺐어요' }, '연결 값에 포함'),
+      pending && D().pendingBadge(r),
+      e.covered && D().coveredBadge(),
     ];
-    const card = r.card ? `${r.card.brand} ····${r.card.last4}` : '';
     return el('li', { class: `pay${e.counted ? '' : ' is-excluded'}` },
       recordAvatar(r),
       el('button', { type: 'button', class: 'pay-name', 'aria-label': `${r.site} 수정`, onclick: () => D().openEditor(r) },
         serviceName(r.site), r.note && el('small', {}, r.note)),
-      el('span', { class: 'pay-meta muted' }, [withDate && monthDay(e.ts), card].filter(Boolean).join(' · ')),
+      el('span', { class: 'pay-meta muted' }, withDate && `${monthDay(e.ts)} · `, ...D().cardCell(r)),
       el('span', { class: 'pay-flags' }, ...flags),
       el('b', { class: 'num pay-amount' }, e.amount == null ? '—' : L.formatMoney(e.amount, e.currency)));
   }
@@ -94,8 +93,8 @@
     const f = FB().get();
     const o = options();
     for (const b of $('ledger-view').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.view === view));
-    $('payments-group').value = by;
-    $('group-field').hidden = view !== 'payments';
+    for (const b of $('payments-group').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.group === by));
+    $('payments-group').hidden = view !== 'payments';
     $('records-table').hidden = view !== 'records';
     $('payments').hidden = view !== 'payments';
 
@@ -120,7 +119,10 @@
     const btn = event.target.closest('button[data-view]');
     if (btn) FB().setView(btn.dataset.view);
   });
-  $('payments-group').addEventListener('change', () => FB().setGroup($('payments-group').value));
+  $('payments-group').addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-group]');
+    if (btn) FB().setGroup(btn.dataset.group);
+  });
   document.addEventListener('filters-changed', render);
   document.addEventListener('records-rendered', render);
   document.addEventListener('page-shown', render);

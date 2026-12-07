@@ -183,6 +183,25 @@
     }
   }
 
+  // 지금 보고 있는 기간(월별은 그래프 전체, 일별은 그 달)
+  const viewRange = () => {
+    if (unit === 'day') return F.monthBounds(dayMonth);
+    const first = H.monthWindows(Date.now(), months)[0].key;
+    return { from: F.monthBounds(first).from, to: F.monthBounds(nowKey()).to };
+  };
+  const openPayments = (patch) => FB().open('records', { ...currentFilter(), ...viewRange(), ...patch }, { view: 'payments', group: 'day' });
+
+  // 범례의 이름을 누르면 그 계열의 결제 내역으로(묶인 "기타"와 서버·API 연결은 조건으로 못 나타내서 글자만)
+  function legendLabel(s) {
+    const byView = {
+      all: { subscription: { kind: 'subscription' }, one_time: { kind: 'one_time' }, cloud: { category: 'cloud' } },
+      card: { [F.NO_CARD]: { card: F.NO_CARD } },
+      category: {},
+    }[view] || {};
+    const patch = view === 'card' && /^d{4}$/.test(s.key) ? { card: s.key } : view === 'category' && s.key !== 'other' ? { category: s.key } : byView[s.key];
+    return patch ? el('button', { type: 'button', class: 'legend-link', title: `${s.label} 결제 내역 보기`, onclick: () => openPayments(patch) }, s.label) : s.label;
+  }
+
   // 막대(달 또는 날)를 누르면 같은 카드·분류·유형 조건으로 그 기간의 결제 내역을 연다.
   function drill(d) {
     const f = currentFilter();
@@ -250,7 +269,7 @@
     $('top-range').textContent = unit === 'day' ? `· ${monthText(dayMonth)}` : `· 최근 ${months}개월`;
     $('top-list').replaceChildren(...top.map((t) => el('li', {},
       recordAvatar({ site: t.site, kind: 'subscription' }),
-      el('span', { class: 'rank-site' }, serviceName(t.site), serviceName(t.site) !== t.site && el('small', {}, t.site)),
+      el('button', { type: 'button', class: 'rank-site rank-link', title: `${serviceName(t.site)} 결제 내역 보기`, onclick: () => openPayments({ q: t.site }) }, serviceName(t.site), serviceName(t.site) !== t.site && el('small', {}, t.site)),
       el('span', { class: 'rank-bar', 'aria-hidden': 'true' }, el('span', { style: `width: ${max ? Math.max(2, Math.round((t.krw / max) * 100)) : 0}%` })),
       el('span', { class: 'rank-amount' }, won(t.krw)))));
     $('top-empty').hidden = top.length > 0;
@@ -272,7 +291,7 @@
     if (!dayMonth) dayMonth = nowKey();
     const data = buildData();
     $('trend-tip').hidden = true;
-    $('trend-legend').replaceChildren(...series.map((s) => el('li', { style: `--dot: ${s.color}` }, s.label)));
+    $('trend-legend').replaceChildren(...series.map((s) => el('li', { style: `--dot: ${s.color}` }, legendLabel(s))));
     // 일별이나 조건이 걸린 화면은 비어도 그래프를 그대로 보여 준다(처음부터 기록이 없을 때만 안내)
     const hasData = unit === 'day' || F.isActive(currentFilter()) || data.some((d) => d.total > 0);
     $('trend-empty').hidden = hasData;

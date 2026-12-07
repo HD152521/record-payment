@@ -44,7 +44,7 @@
   function cardChip(r) {
     return r.card && r.card.last4
       ? el('span', { class: 'cardchip' }, `${r.card.brand || '카드'} ${r.card.last4}`)
-      : el('span', { class: 'cardchip none' }, '카드 안 정함');
+      : el('button', { type: 'button', class: 'cardchip none', title: '이 기록에 쓴 카드를 정해요', onclick: () => globalThis.PaymentDashboard.openEditor(r) }, '카드 정하기');
   }
 
   function upcomingRow({ record, date, isTrialEnd }, ctx) {
