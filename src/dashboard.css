@@ -49,7 +49,7 @@ body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
 .page h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 16px; margin: 18px 0 14px; }
 .page-sub { margin: 3px 0 0; font-size: 12px; color: var(--ink-faint); }
-.cloud-head h1.eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-faint); }
+.cloud-head .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-faint); }
 h2 { font-size: 13px; font-weight: 700; margin: 0 0 10px; letter-spacing: -0.01em; }
 .panel, .cards, .ledger, .chart-card, .top-sites, .setting, .stat {
   background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: none;
@@ -83,7 +83,7 @@ h2 { font-size: 13px; font-weight: 700; margin: 0 0 10px; letter-spacing: -0.01e
 .stat dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
 /* ── 전체 기록 ───────────────────────────────────────── */
-.ledger { margin-top: 18px; padding: 16px 18px 6px; }
+.ledger { margin-top: 0; padding: 16px 18px 6px; }
 .ledger-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ledger .filters { margin-bottom: 6px; width: fit-content; }
 .search input {

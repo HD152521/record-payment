@@ -273,9 +273,13 @@
     const data = buildData();
     $('trend-tip').hidden = true;
     $('trend-legend').replaceChildren(...series.map((s) => el('li', { style: `--dot: ${s.color}` }, s.label)));
+    // 일별이나 조건이 걸린 화면은 비어도 그래프를 그대로 보여 준다(처음부터 기록이 없을 때만 안내)
+    const hasData = unit === 'day' || F.isActive(currentFilter()) || data.some((d) => d.total > 0);
+    $('trend-empty').hidden = hasData;
+    for (const id of ['trend-chart', 'trend-legend', 'trend-note', 'trend-stats', 'trend-table-btn']) $(id).hidden = !hasData;
     drawChart(data);
     drawTable(data);
-    $('trend-table').hidden = !showTable;
+    $('trend-table').hidden = !showTable || !hasData;
     $('trend-note').textContent = unit === 'day'
       ? '날마다는 구독·일회성만 보여요. 서버·API 사용료는 달 단위로만 쌓여서 여기에는 빠져요. 확인 대기 중인 기록도 빠져 있어요. 막대를 누르면 그날의 결제 내역을 볼 수 있어요.'
       : '기록에서 결제일을 다시 계산했어요. 서버·API는 연결한 뒤부터 달마다 쌓여요. 확인 대기 중인 기록은 빠져 있어요. 막대를 누르면 그 달의 결제 내역을 볼 수 있어요.';

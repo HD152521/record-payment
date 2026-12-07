@@ -103,10 +103,26 @@
     const keepId = focusedRowId();
     $('rows').replaceChildren(...visible.map(renderRow));
     restoreRowFocus(keepId);
+    renderEmptyKind(records.length === 0);
     $('ledger-count').textContent = String(visible.length);
     // 결제 내역 보기에서는 아래 목록이 빈 상태를 알린다
     $('empty').hidden = visible.length > 0 || (FB() && FB().view() === 'payments');
   }
+
+  // 기록이 하나도 없을 때와 필터·검색 결과만 없을 때는 이유도, 할 수 있는 일도 다르다
+  function renderEmptyKind(isNoData) {
+    $('empty-title').textContent = isNoData ? '아직 기록이 없어요' : '조건에 맞는 기록이 없어요';
+    $('empty-why').textContent = isNoData
+      ? '크롬에서 결제하거나 카드를 등록하면 여기에 자동으로 쌓여요. 이미 쓰는 구독은 직접 담을 수도 있어요.'
+      : '유형 필터나 검색어를 바꿔 보세요. 전체를 누르면 모든 기록이 보여요.';
+    $('empty-actions').hidden = !isNoData;
+  }
+
+  // data-proxy="id" 버튼은 그 id의 버튼을 대신 눌러 준다(빈 상태의 다음 행동)
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-proxy]');
+    if (btn) $(btn.dataset.proxy).click();
+  });
 
   const focusedRowId = () => {
     const a = document.activeElement;
