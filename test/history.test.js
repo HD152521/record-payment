@@ -184,3 +184,16 @@ test('날 단위에서는 서버·API 연결 값을 넣지 않고, 연결 값에
   const days = H.groupedMonthly([rec({})], NOW, { daily: '2026-11', cloudKRW: () => 99999, isCovered: (r, m) => m.key === '2026-11' }).months;
   assert.equal(days.reduce((s, d) => s + d.total, 0), 0);
 });
+
+test('emptyChartHint: 그래프가 0원일 때 이유를 알려 준다', () => {
+  const pending = L.createRecord({ site: 'chatgpt.com', kind: 'subscription', cycle: 'monthly', amount: 29000, currency: 'KRW' }, 1);
+  const confirmed = { ...pending, id: 'c', review: 'confirmed' };
+  // 금액이 있으면 안내하지 않는다
+  assert.equal(H.emptyChartHint({ hasAmount: true, records: [pending], filterActive: false }), '');
+  // 확인 대기만 있으면 몇 개가 빠졌는지와 넣는 방법
+  assert.match(H.emptyChartHint({ hasAmount: false, records: [pending, { ...pending, id: 'p2' }], filterActive: false }), /확인 대기 2개.*맞아요/);
+  // 조건을 걸었으면 조건 때문이라고
+  assert.match(H.emptyChartHint({ hasAmount: false, records: [confirmed], filterActive: true }), /조건에 맞는 결제/);
+  // 확인된 기록은 있는데 이 기간엔 없을 때
+  assert.match(H.emptyChartHint({ hasAmount: false, records: [confirmed], filterActive: false }), /이 기간에 확인된 결제가 없어요/);
+});
