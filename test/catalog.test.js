@@ -86,9 +86,10 @@ test('설정을 안 넘기면 기존처럼 전부 보이고, 사이트로 찾는
 });
 
 test('실계정으로 확인된 서비스는 AWS뿐이고 나머지 연결 서비스는 베타다', () => {
-  assert.deepEqual([...K.VERIFIED_PROVIDERS], ['aws']);
+  assert.deepEqual([...K.VERIFIED_PROVIDERS], ['aws', 'vercel']);
   assert.equal(K.isBeta('aws'), false);
-  for (const p of ['openai', 'cloudflare', 'github', 'vercel']) assert.equal(K.isBeta(p), true, p);
+  assert.equal(K.isBeta('vercel'), false);
+  for (const p of ['openai', 'cloudflare', 'github']) assert.equal(K.isBeta(p), true, p);
   assert.equal(K.isBeta('azure'), true);
 });
 

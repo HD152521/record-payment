@@ -137,10 +137,10 @@ try {
   await dash.waitForFunction(() => !document.querySelector('.cloud-card.provider-azure'));
   await dash.click('#cloud-add');
 
-  // 6) 베타 표시: AWS만 없고 나머지 연결 서비스 선택지·카드에는 있다
+  // 6) 베타 표시: 실계정으로 확인한 AWS·Vercel만 없고 나머지 연결 서비스 선택지·카드에는 있다
   const betaOf = (p) => dash.locator(`.provider-grid label:has(input[value=${p}]) .badge-beta`).count();
-  assert.equal(await betaOf('aws'), 0);
-  for (const p of ['openai', 'cloudflare', 'github', 'vercel']) assert.equal(await betaOf(p), 1, p);
+  for (const p of ['aws', 'vercel']) assert.equal(await betaOf(p), 0, p);
+  for (const p of ['openai', 'cloudflare', 'github']) assert.equal(await betaOf(p), 1, p);
   assert.equal(await dash.isVisible('#cloud-beta-note'), false, 'AWS에는 베타 안내가 없다');
   await dash.click('.provider-grid label:has(input[value=openai])');
   assert.equal(await dash.isVisible('#cloud-beta-note'), true);
