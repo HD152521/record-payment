@@ -14,7 +14,9 @@ body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
 .brand-mark {
   display: inline-grid; place-items: center; width: 22px; height: 22px;
   border-radius: 6px; background: var(--night); color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: 0 0 0 1px var(--rule-strong);
 }
+@media (prefers-color-scheme: dark) { .brand-mark { background: var(--ink); color: var(--paper); box-shadow: none; } }
 .tabs { display: flex; gap: 2px; min-width: 0; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 3px 32px; }
 .tabs a {
   position: relative; flex: none; padding: 5px 12px; border-radius: 6px;
@@ -231,7 +233,9 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
   body { padding: 0 16px 56px; }
   .global-search { display: none; }
   .topbar .btn { margin-left: auto; }
-  .tabs { width: 100%; }
+  /* 좁은 폭: 가로 스크롤 대신 줄바꿈해 모든 탭이 한눈에 보이게 한다 */
+  .tabs { width: 100%; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+  .tabs a { flex: 1 1 auto; padding: 6px 8px; text-align: center; }
   .ledger { padding: 12px 14px 4px; }
   .search input { width: 100%; }
   .ledger .toolbar, .search { width: 100%; }
