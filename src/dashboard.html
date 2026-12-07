@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="cards.css">
   <link rel="stylesheet" href="sheet.css">
   <link rel="stylesheet" href="controls.css">
+  <link rel="stylesheet" href="empty.css">
 </head>
 <body>
   <header class="topbar">
@@ -148,6 +149,14 @@
       </div>
     </div>
     <figure class="chart-card">
+      <div class="empty-state" id="trend-empty" hidden>
+        <p class="empty-title">아직 그래프로 그릴 결제가 없어요</p>
+        <p class="empty-why">확인된 구독이나 결제가 하나라도 있어야 달마다 나간 돈을 보여 드릴 수 있어요.</p>
+        <div class="empty-actions">
+          <button type="button" class="btn" data-proxy="add-btn">＋ 기록 추가</button>
+          <button type="button" class="btn ghost" data-proxy="cloud-add">서버·API 연결</button>
+        </div>
+      </div>
       <ul class="mix-legend chart-legend" id="trend-legend"></ul>
       <div class="chart" id="trend-chart"></div>
       <div class="chart-tip" id="trend-tip" hidden></div>
@@ -164,14 +173,17 @@
 
   <!-- 기록: 큰 표 하나 -->
   <section class="page" id="page-records" data-page="records" aria-labelledby="ledger-h" hidden>
-    <section class="ledger">
-      <div class="ledger-head">
+    <div class="page-head">
+      <div>
         <h1 id="ledger-h">전체 기록<span class="count" id="ledger-count"></span></h1>
-        <div class="toolbar">
-          <label class="search"><span class="sr-only">기록 검색</span><input type="search" id="record-search" placeholder="사이트·메모 검색" autocomplete="off"></label>
-          <button type="button" class="btn ghost" id="csv-btn">CSV 내보내기</button>
-        </div>
+        <p class="muted page-sub">결제하거나 카드를 등록하면 여기에 쌓여요.</p>
       </div>
+      <div class="toolbar">
+        <label class="search"><span class="sr-only">기록 검색</span><input type="search" id="record-search" placeholder="사이트·메모 검색" autocomplete="off"></label>
+        <button type="button" class="btn ghost" id="csv-btn">CSV 내보내기</button>
+      </div>
+    </div>
+    <section class="ledger">
       <div class="filters" id="filters" role="group" aria-label="유형 필터">
         <button type="button" data-filter="all">전체</button>
         <button type="button" data-filter="subscription">구독</button>
@@ -187,16 +199,29 @@
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <p class="empty" id="empty" hidden>아직 기록이 없어요. 결제하거나 카드를 등록하면 여기에 자동으로 쌓여요.</p>
+      <div class="empty empty-state" id="empty" hidden>
+        <p class="empty-title" id="empty-title">아직 기록이 없어요</p>
+        <p class="empty-why" id="empty-why">크롬에서 결제하거나 카드를 등록하면 여기에 자동으로 쌓여요. 이미 쓰는 구독은 직접 담을 수도 있어요.</p>
+        <div class="empty-actions" id="empty-actions">
+          <button type="button" class="btn" data-proxy="add-btn">＋ 기록 추가</button>
+          <button type="button" class="btn ghost" data-proxy="card-add">카드 등록</button>
+        </div>
+      </div>
     </section>
   </section>
 
   <!-- 서버·API: 사용료 합계 하나 -->
   <section class="page" id="page-cloud" data-page="cloud" aria-labelledby="cloud-h" hidden>
+    <div class="page-head">
+      <div>
+        <h1 id="cloud-h">서버·API</h1>
+        <p class="muted page-sub">연결한 서비스의 이번 달 사용료를 모아 봐요.</p>
+      </div>
+    </div>
     <section class="cloud">
       <div class="cloud-head">
         <div>
-          <h1 id="cloud-h" class="eyebrow">서버·API · 이번 달 사용료</h1>
+          <p class="eyebrow">이번 달 사용료</p>
           <p class="cloud-total" id="cloud-total">0원</p>
           <p class="cloud-sub" id="cloud-sub"></p>
         </div>
@@ -210,7 +235,8 @@
       <ul class="cloud-accounts" id="cloud-accounts"></ul>
       <div class="empty" id="cloud-empty" hidden>
         <ul class="provider-chips" aria-label="연결할 수 있는 서비스"><li>AWS</li><li data-provider="azure">Azure</li><li>OpenAI</li><li>Cloudflare</li><li>GitHub</li><li>Vercel</li></ul>
-        <span>연결하면 매일 아침 이번 달 사용료를 가져와요. 키는 이 브라우저에만 저장돼요.</span>
+        <span>아직 연결한 서비스가 없어요. 연결하면 매일 아침 이번 달 사용료를 가져와요. 키는 이 브라우저에만 저장돼요.</span>
+        <button type="button" class="btn soft" data-proxy="cloud-add">＋ 연결 추가</button>
       </div>
     </section>
   </section>
@@ -230,7 +256,11 @@
         <button type="button" class="btn soft" id="card-unassigned-btn">카드 정하기</button>
       </div>
       <ul class="card-list" id="card-list"></ul>
-      <p class="muted" id="card-empty" hidden>카드를 등록해 두면 기록을 추가할 때 고르기만 하면 돼요. 끝 4자리만 저장해요.</p>
+      <div class="empty-state" id="card-empty" hidden>
+        <p class="empty-title">등록한 카드가 없어요</p>
+        <p class="empty-why">카드를 등록해 두면 기록을 추가할 때 고르기만 하면 돼요. 끝 4자리만 저장해요.</p>
+        <div class="empty-actions"><button type="button" class="btn" data-proxy="card-add">＋ 카드 등록</button></div>
+      </div>
     </section>
   </section>
 
