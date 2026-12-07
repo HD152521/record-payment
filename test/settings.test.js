@@ -55,3 +55,9 @@ test('budgetSaveMessage: 저장할 수 없는 예산은 정했다고 하지 않�
   assert.match(ST.budgetSaveMessage(ST.MAX_BUDGET + 1).text, /100억 원까지/);
   assert.equal(ST.budgetSaveMessage(ST.MAX_BUDGET).ok, true);
 });
+
+test('visitOffers defaults to on and only an explicit false turns it off', () => {
+  assert.equal(ST.normalizeSettings(undefined).visitOffers, true);
+  assert.equal(ST.normalizeSettings({ visitOffers: 'no' }).visitOffers, true);
+  assert.equal(ST.normalizeSettings({ visitOffers: false }).visitOffers, false);
+});
