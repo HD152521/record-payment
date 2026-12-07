@@ -104,9 +104,13 @@ td.muted { color: var(--ink-faint); font-size: 12px; }
 .site-cell { display: flex; align-items: center; gap: 12px; }
 .site-name { display: flex; flex-direction: column; min-width: 0; }
 .site-name small { font-weight: 400; font-size: 12px; color: var(--ink-faint); }
-tr.is-canceled td { color: var(--ink-faint); }
-tr.is-canceled .num { text-decoration: line-through; }
-tr.is-excluded td.num { text-decoration: line-through; color: var(--ink-faint); }
+/* 해지함: 행 전체가 흐려지고 금액에 취소선. 확인 대기·연결 값에 포함: 합계 밖이라 점선 밑줄 + 점선 행 구분선(취소선 아님) */
+tr.is-canceled td { color: var(--ink-faint); opacity: 0.72; }
+tr.is-canceled td.num { text-decoration: line-through; }
+tr.is-excluded td.num { color: var(--ink-faint); text-decoration: underline dotted; text-underline-offset: 4px; }
+tr.is-excluded td { border-bottom-style: dashed; border-bottom-color: var(--rule); }
+tr.is-canceled.is-excluded td.num { text-decoration: line-through dotted; }
+tr.is-canceled td.edit { opacity: 1; }
 td.edit { text-align: right; }
 td.edit .link { padding: 4px 8px; border-radius: var(--radius-s); text-decoration: none; color: var(--ink-faint); }
 td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
