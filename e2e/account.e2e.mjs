@@ -55,7 +55,11 @@ async function assertNoPrompt(page) {
 try {
   // 1) Netflix: 안내가 뜨고 내용이 맞고, 누르면 확인할 기록으로 들어간다
   const netflix = await open('https://www.netflix.com/account');
-  await netflix.waitForSelector(PROMPT);
+  // 브라우저를 막 띄운 직후 첫 페이지는 확장 스크립트가 붙기 전에 열릴 수 있다 → 안 뜨면 한 번만 새로 고친다
+  await netflix.waitForSelector(PROMPT, { timeout: 8000 }).catch(async () => {
+    await netflix.reload();
+    await netflix.waitForSelector(PROMPT);
+  });
   const detail = await netflix.locator('.detail').allTextContents();
   assert.match(detail.join(' '), /Netflix · 프리미엄/);
   assert.match(detail.join(' '), /월 17,000원 · 다음 결제 12월 5일/);
@@ -97,8 +101,11 @@ try {
   await spotify.waitForSelector(PROMPT);
   await spotify.getByRole('button', { name: '괜찮아요' }).click();
   await spotify.waitForFunction(() => !document.body.innerText.includes('추가할까요'));
-  await spotify.waitForTimeout(300);
-  const marks = await dismissed();
+  // 거절 기록은 background 가 비동기로 저장한다 → 고정 대기 대신 저장될 때까지 기다린다
+  let marks = await dismissed();
+  for (const until = Date.now() + 5000; !marks.spotify && Date.now() < until; marks = await dismissed()) {
+    await spotify.waitForTimeout(100);
+  }
   assert.ok(Date.now() - marks.spotify < 60000);
   await spotify.reload();
   await assertNoPrompt(spotify);

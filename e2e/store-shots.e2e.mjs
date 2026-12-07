@@ -19,7 +19,7 @@ const SHOTS = [
   { file: '1-home.png', caption: '이번 달 나갈 돈과 예산, 챙길 일을 한 화면에서 봐요' },
   { file: '2-quick-add.png', caption: '자주 쓰는 구독은 골라서 한 번에 추가해요' },
   { file: '3-cloud.png', caption: 'AWS·OpenAI 같은 서버·API 사용료도 같이 모아 봐요' },
-  { file: '4-trends.png', caption: '달마다 얼마 나갔는지 막대로 비교해요' },
+  { file: '4-payments.png', caption: '기간·카드로 걸러 실제 결제 내역과 합계를 봐요' },
   { file: '5-popup.png', caption: '툴바 팝업에서 이번 달 예상과 곧 나갈 돈을 바로 확인해요' },
 ];
 // 작은 프로모 타일(440x280): e2e/store-promo.html 을 확장 주소로 열어 테마 토큰·글꼴·아이콘을 그대로 쓴다
@@ -228,9 +228,13 @@ try {
   await dash.keyboard.press('Escape');
   await dash.waitForFunction(() => !document.querySelector('#picker').open);
 
-  // 4) 달마다 그래프
-  await dash.click('#tabs a[data-page=trends]');
-  await dash.waitForFunction(() => document.querySelectorAll('#trend-chart .bar').length === 12);
+  // 4) 결제 내역: 최근 3개월을 카드별로 묶어 본다(0.8.0 공통 필터·결제 내역)
+  await dash.click('#tabs a[data-page=records]');
+  await dash.locator('#ledger-view button[data-view="payments"]').click();
+  await dash.locator('#payments-group button[data-group="card"]').click();
+  await dash.locator('#page-records button[data-period="last3"]').click();
+  await dash.waitForFunction(() => document.querySelectorAll('#payments li, #payments tr').length > 3
+    && /합계|건/.test(document.querySelector('#ledger-summary').textContent));
   await compose(frame, SHOTS[3], await capture(dash));
 
   // 5) 팝업: 실제 팝업 크기(360px)로 찍어 대시보드(이번 달) 오른쪽 위에 겹친다

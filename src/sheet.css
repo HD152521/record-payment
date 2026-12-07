@@ -174,6 +174,8 @@ dialog .row { display: flex; gap: 12px; }
 .row-own { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 12px; color: var(--ink-soft); }
 .row-own label { flex: none !important; flex-direction: row !important; align-items: center; gap: 6px !important; margin: 0 !important; font-size: 12px; white-space: nowrap; }
 .row-own select, .row-own input { min-height: 30px !important; width: auto; max-width: 170px; padding: 4px 10px !important; font-size: 12px !important; }
+/* 카드 이름이 길면 글자 끝이 펼침 화살표에 붙는다 → 화살표 자리를 따로 두고 넘치는 글자는 말줄임 */
+.row-own select { max-width: 240px; padding-right: 12px !important; gap: 10px; text-overflow: ellipsis; overflow: hidden; }
 /* 첫 결제일 칸이 비면 "연도-월-일" 대신 공통 날짜를 흐리게 보여 준다. 누르면 원래 칸으로 돌아온다 */
 .row-date { position: relative; display: inline-flex; }
 .row-date input { min-width: 150px; }
