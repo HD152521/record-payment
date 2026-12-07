@@ -1,0 +1,17 @@
+/* 빈 상태: 왜 비었는지 + 지금 할 수 있는 행동 버튼. 화면 제목 맞춤(.page-head 뒤 카드 간격)도 여기서 맞춘다. */
+.empty-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px; text-align: center; }
+.empty-state[hidden] { display: none; }
+.empty-title { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
+.empty-why { margin: 0; max-width: 42ch; font-size: 12px; line-height: 1.6; color: var(--ink-soft); }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.empty-actions[hidden] { display: none; }
+
+/* 카드 목록·달마다 그래프 카드 안에서는 테두리 없이 본문 자리에 놓인다 */
+.cards .empty-state { border-top: 1px dashed var(--rule); margin-top: 8px; }
+
+/* 제목은 카드 바깥 .page-head 에 두므로, 바로 뒤 카드는 위 여백을 없앤다 */
+.page-head + .ledger, .page-head + .cloud { margin-top: 0; }
+.page-head h1 .count { font-size: 12px; }
+
+/* display 를 지정한 요소도 hidden 이면 숨긴다 */
+.chart-legend[hidden], .stats[hidden], .chart[hidden], .chart-card .hint[hidden], #trend-table-btn[hidden] { display: none; }

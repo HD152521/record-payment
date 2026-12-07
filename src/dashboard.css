@@ -14,7 +14,9 @@ body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
 .brand-mark {
   display: inline-grid; place-items: center; width: 22px; height: 22px;
   border-radius: 6px; background: var(--night); color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: 0 0 0 1px var(--rule-strong);
 }
+@media (prefers-color-scheme: dark) { .brand-mark { background: var(--ink); color: var(--paper); box-shadow: none; } }
 .tabs { display: flex; gap: 2px; min-width: 0; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, var(--paper)); overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 3px 32px; }
 .tabs a {
   position: relative; flex: none; padding: 5px 12px; border-radius: 6px;
@@ -47,7 +49,7 @@ body { max-width: 1240px; margin: 0 auto; padding: 0 28px 64px; }
 .page h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 16px; margin: 18px 0 14px; }
 .page-sub { margin: 3px 0 0; font-size: 12px; color: var(--ink-faint); }
-.cloud-head h1.eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-faint); }
+.cloud-head .eyebrow { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--ink-faint); }
 h2 { font-size: 13px; font-weight: 700; margin: 0 0 10px; letter-spacing: -0.01em; }
 .panel, .cards, .ledger, .chart-card, .top-sites, .setting, .stat {
   background: var(--paper-raised); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: none;
@@ -81,7 +83,7 @@ h2 { font-size: 13px; font-weight: 700; margin: 0 0 10px; letter-spacing: -0.01e
 .stat dd { margin: 2px 0 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 
 /* ── 전체 기록 ───────────────────────────────────────── */
-.ledger { margin-top: 18px; padding: 16px 18px 6px; }
+.ledger { margin-top: 0; padding: 16px 18px 6px; }
 .ledger-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ledger .filters { margin-bottom: 6px; width: fit-content; }
 .search input {
@@ -102,9 +104,13 @@ td.muted { color: var(--ink-faint); font-size: 12px; }
 .site-cell { display: flex; align-items: center; gap: 12px; }
 .site-name { display: flex; flex-direction: column; min-width: 0; }
 .site-name small { font-weight: 400; font-size: 12px; color: var(--ink-faint); }
-tr.is-canceled td { color: var(--ink-faint); }
-tr.is-canceled .num { text-decoration: line-through; }
-tr.is-excluded td.num { text-decoration: line-through; color: var(--ink-faint); }
+/* 해지함: 행 전체가 흐려지고 금액에 취소선. 확인 대기·연결 값에 포함: 합계 밖이라 점선 밑줄 + 점선 행 구분선(취소선 아님) */
+tr.is-canceled td { color: var(--ink-faint); opacity: 0.72; }
+tr.is-canceled td.num { text-decoration: line-through; }
+tr.is-excluded td.num { color: var(--ink-faint); text-decoration: underline dotted; text-underline-offset: 4px; }
+tr.is-excluded td { border-bottom-style: dashed; border-bottom-color: var(--rule); }
+tr.is-canceled.is-excluded td.num { text-decoration: line-through dotted; }
+tr.is-canceled td.edit { opacity: 1; }
 td.edit { text-align: right; }
 td.edit .link { padding: 4px 8px; border-radius: var(--radius-s); text-decoration: none; color: var(--ink-faint); }
 td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
@@ -231,7 +237,9 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
   body { padding: 0 16px 56px; }
   .global-search { display: none; }
   .topbar .btn { margin-left: auto; }
-  .tabs { width: 100%; }
+  /* 좁은 폭: 가로 스크롤 대신 줄바꿈해 모든 탭이 한눈에 보이게 한다 */
+  .tabs { width: 100%; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+  .tabs a { flex: 1 1 auto; padding: 6px 8px; text-align: center; }
   .ledger { padding: 12px 14px 4px; }
   .search input { width: 100%; }
   .ledger .toolbar, .search { width: 100%; }
