@@ -15,7 +15,7 @@ const { SITES: ACCOUNT_SITES } = require('../src/lib/account-reader.js');
 
 const PRIVACY_URL = 'https://hd152521.github.io/record-payment/privacy.html';
 const MAX_SHORT = 132;
-const VERSION = '0.8.0';
+const VERSION = '0.8.1';
 const PINNED_PERMISSIONS = ['storage', 'webNavigation', 'alarms', 'scripting', 'notifications'];
 
 function section(title) {
