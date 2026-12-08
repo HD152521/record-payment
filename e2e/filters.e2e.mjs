@@ -51,11 +51,23 @@ try {
   assert.match(await summary(), /71,500원/);
   assert.equal(await page.locator('.pay-group').count(), 3, '날짜별 3묶음');
 
-  // 2) 카드로 거르기 → 1건, 주소에 남음
+  // 2) 카드·분류·유형은 접혀 있다가 '필터'를 누르면 나온다. 카드로 거르기 → 1건, 주소에 남음
+  const bar = page.locator('[data-filterbar="records"]');
+  assert.equal(await bar.locator('.fb-panel').isHidden(), true, '필터는 접혀서 시작');
+  await bar.locator('.fb-toggle').click();
   await page.locator('[data-filterbar="records"] [aria-label="카드"] button[data-value="1111"]').click();
   await eventually(summary, (t) => t.includes('결제 1건') && t.includes('13,500원'), '카드 1111');
   assert.match(await hash(), /card=1111/);
   assert.match(await hash(), /view=payments/);
+
+  // 접어도 걸린 조건은 윗줄에 남고, 누르면 빠진다
+  await bar.locator('.fb-toggle').click();
+  assert.equal(await bar.locator('.fb-toggle').innerText(), '필터 1');
+  await bar.locator('.ftag', { hasText: '1111' }).click();
+  await eventually(summary, (t) => t.includes('결제 3건'), '알약으로 빼기');
+  await bar.locator('.fb-toggle').click();
+  await bar.locator('[aria-label="카드"] button[data-value="1111"]').click();
+  await eventually(summary, (t) => t.includes('결제 1건'), '다시 거르기');
 
   // 3) 조건 지우기 → 다시 3건
   await page.locator('[data-filterbar="records"] .fb-clear').click();
@@ -68,6 +80,7 @@ try {
   await page.locator('#filters button[data-filter="all"]').click();
   await page.locator('#payments-group button[data-group="card"]').click();
   await eventually(() => page.locator('.pay-head h3').allInnerTexts(), (l) => l.length === 3 && l.includes('카드 안 정함'), '카드별 묶음');
+  assert.equal(await page.locator('.pay-meta button', { hasText: '카드 정하기' }).count(), 1, '카드별에서도 카드를 정할 수 있다');
 
   // 5) 기록 보기로 돌아가면 표가 보이고, 기간 밖 조건에서는 빈 상태 문구
   await page.locator('#ledger-view button[data-view="records"]').click();
@@ -84,6 +97,7 @@ try {
   await eventually(summary, (t) => t.includes('결제 1건') && t.includes('28,000원'), '새로고침 뒤 카드 조건');
   assert.equal(await page.locator('[data-filterbar="records"] [aria-label="카드"] button[data-value="2222"]').getAttribute('aria-pressed'), 'true');
   // 누른 칩을 다시 누르면 풀린다
+  await page.locator('[data-filterbar="records"] .fb-toggle').click();
   await page.locator('[data-filterbar="records"] [aria-label="카드"] button[data-value="2222"]').click();
   await eventually(hash, (h) => !h.includes('card='), '칩 다시 누르면 해제');
 
@@ -114,8 +128,9 @@ try {
   // 10) 달마다 필터 줄: 유형 '전체'가 눌려 있고 "all" 칸이 덧붙지 않는다. 카드 칸에 끝 4자리가 두 번 나오지 않는다.
   await page.goto(`${base}#trends`);
   const trendBar = page.locator('[data-filterbar="trends"]');
+  await trendBar.locator('.fb-toggle').click();
   await trendBar.locator('[aria-label="유형"] button').first().waitFor();
-  assert.deepEqual(await trendBar.locator('[aria-label="유형"] button').allInnerTexts(), ['전체', '구독', '일회성', '결제수단 등록', '미확인']);
+  assert.deepEqual(await trendBar.locator('[aria-label="유형"] button').allInnerTexts(), ['전체', '구독', '일회성', '카드 등록만', '종류 모름']);
   assert.equal(await trendBar.locator('[aria-label="유형"] button[aria-pressed="true"]').innerText(), '전체');
   const cardChip = (await trendBar.locator('[aria-label="카드"] button[data-value="1111"]').innerText()).replace(/\s+/g, ' ');
   assert.equal((cardChip.match(/1111/g) || []).length, 1, `카드 칸에 1111이 한 번만: ${cardChip}`);

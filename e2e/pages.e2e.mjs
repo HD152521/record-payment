@@ -140,7 +140,7 @@ try {
   await dash.waitForFunction(() => document.querySelectorAll('#trend-legend li').length === 3);
 
   // 2-c) 사용법 화면: 탭으로 열리고, 안에서 설정 화면으로 갈 수 있다
-  await dash.click('#tabs a[data-page=help]');
+  await dash.click('#tool-tabs a[data-page=help]');
   await dash.waitForSelector('#page-help', { state: 'visible' });
   assert.equal(await dash.isVisible('#page-trends'), false);
   assert.match(await dash.textContent('#page-help'), /맞아요.*알림이 안 보여요/s);
@@ -149,7 +149,7 @@ try {
   await dash.waitForSelector('#page-settings', { state: 'visible' });
 
   // 3) 예산: 이번 달 13,500원인데 예산 10,000원이면 초과
-  await dash.click('#tabs a[data-page=settings]');
+  await dash.click('#tool-tabs a[data-page=settings]');
   // 설정 설명은 한 줄만 보이고 나머지는 "자세히"에 접힌다. 개인정보 핵심은 접히지 않는다
   const desc = await dash.$$eval('#page-settings .setting > div:first-child', (ds) => ds
     .filter((d) => d.querySelector('h2'))
@@ -188,7 +188,7 @@ try {
   assert.equal(await dash.isVisible('#sync-now'), false, '동기화를 안 켰으면 "지금 맞추기"는 숨긴다');
 
   // 4) 결제 알림 켜기 → 설정에 저장된다
-  await dash.click('#tabs a[data-page=settings]');
+  await dash.click('#tool-tabs a[data-page=settings]');
   await dash.selectOption('#remind-form [name=daysBefore]', '3');
   await dash.check('#remind-form [name=enabled]');
   await dash.waitForFunction(() => /알림을 켰어요/.test((document.querySelector('#toaster')?.textContent || '')));

@@ -200,7 +200,7 @@
     if (hasAmount) return '';
     if (filterActive) return '고른 조건에 맞는 결제가 이 기간에 없어요. 조건을 바꾸거나 지워 보세요.';
     const pending = (records || []).filter((r) => !L.isConfirmed(r) && (r.kind === 'subscription' || r.kind === 'one_time')).length;
-    if (pending) return `확인 대기 ${pending}개는 아직 그래프에 안 들어가요. 기록 탭에서 「맞아요」를 누르면 들어가요.`;
+    if (pending) return `확인 대기 ${pending}개는 아직 그래프에 안 들어가요. 이번 달 화면의 「챙길 일」에서 「맞아요」를 누르면 들어가요.`;
     return '이 기간에 확인된 결제가 없어요.';
   }
 

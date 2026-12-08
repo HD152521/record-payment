@@ -11,7 +11,7 @@
   const SOON_DAYS = 7;
   const DAY_MS = 24 * 60 * 60 * 1000;
 
-  const KIND_LABEL = { subscription: '구독', one_time: '일회성', card_registered: '결제수단 등록', unknown: '미확인' };
+  const KIND_LABEL = { subscription: '구독', one_time: '일회성', card_registered: '카드 등록만', unknown: '종류 모름' };
   const CYCLE_LABEL = { monthly: '월', yearly: '년', weekly: '주' };
 
   function createRecord(fields, now = Date.now()) {

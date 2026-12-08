@@ -296,7 +296,7 @@ try {
 
   // 7) 모든 데이터 지우기: "지우기"를 입력해야만 버튼이 켜지고, 지우면 기록·카드·연결이 모두 비어 있다
   await worker.evaluate(() => chrome.storage.local.set({ cloudAccounts: [{ id: 'a1', provider: 'aws' }] }));
-  await dash.click('#tabs a[data-page=settings]');
+  await dash.click('#tool-tabs a[data-page=settings]');
   await dash.click('#wipe-btn');
   await dash.waitForFunction(() => document.querySelector('#wipe-summary').textContent.includes('2개'));
   assert.match(await dash.textContent('#wipe-summary'), /카드 2장/);

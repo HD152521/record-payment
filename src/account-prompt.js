@@ -168,7 +168,7 @@
       return;
     }
     const res = await ask({ type, planIndex });
-    const done = res && res.duplicate ? '이미 기록돼 있어요.' : '확인할 기록에 넣었어요. 첫 결제일은 기록에서 맞춰 주세요.';
+    const done = res && res.duplicate ? '이미 기록돼 있어요.' : '확인할 기록에 넣었어요. 첫 결제일은 내역에서 맞춰 주세요.';
     showResult(ui, res && res.ok ? done : '저장하지 못했어요. 나중에 다시 시도해 주세요.');
     setTimeout(() => { visitUi = null; }, DONE_VISIBLE_MS);
   }
