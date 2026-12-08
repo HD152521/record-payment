@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="sheet.css">
   <link rel="stylesheet" href="controls.css">
   <link rel="stylesheet" href="filterbar.css">
+  <link rel="stylesheet" href="ai-spend.css">
   <link rel="stylesheet" href="empty.css">
 </head>
 <body>
@@ -103,6 +104,19 @@
         </section>
         <ul class="todo-list" id="todo-more"></ul>
         <p class="tile-empty" id="todo-empty" hidden>지금은 없어요. 확인할 기록·끝나 가는 체험이 생기면 모아 드려요.</p>
+      </section>
+
+      <section class="tile ai-tile" id="ai-spend" aria-labelledby="ai-h" hidden>
+        <header class="tile-head">
+          <h2 id="ai-h">AI에 쓰는 돈</h2><small>한 달 기준</small>
+          <span class="sp"></span>
+          <button type="button" class="btn soft small" id="ai-share">영수증 만들기</button>
+        </header>
+        <div class="ai-body">
+          <div class="ai-sum"><b class="num" id="ai-total"></b><small id="ai-yearly"></small></div>
+          <ul class="ai-groups" id="ai-groups"></ul>
+        </div>
+        <p class="ai-overlap" id="ai-overlap" hidden></p>
       </section>
 
       <section class="tile cats" aria-labelledby="cats-h">
@@ -340,6 +354,17 @@
       </div>
     </form>
 
+    <form class="setting" id="spike-form">
+      <div>
+        <h2>사용료 급증 알림</h2>
+        <p class="muted">연결한 서비스의 사용료가 지난달보다 크게 늘면 알려 드려요.</p>
+        <details class="setting-more"><summary>자세히</summary><p class="muted">지난달의 1.5배 이상이면서 1만 원 넘게 늘 때, 서비스마다 한 달에 한 번 알려요. 아직 지난달만큼 안 썼으면 월말 예상만으로는 알리지 않아요. 사용료를 새로 가져올 때 확인해서 실시간은 아니에요.</p></details>
+      </div>
+      <div class="setting-ctl">
+        <label class="switch"><input type="checkbox" name="enabled"> 알림 받기</label>
+      </div>
+    </form>
+
     <section class="setting">
       <div>
         <h2>백업과 복원</h2>
@@ -513,6 +538,16 @@
     </form>
   </dialog>
 
+  <dialog id="receipt-dialog" class="sheet" aria-labelledby="receipt-title">
+    <div class="sheet-head"><h2 id="receipt-title">영수증 만들기</h2><button type="button" class="link" id="receipt-close" aria-label="닫기">✕</button></div>
+    <canvas class="receipt-preview" id="receipt-canvas" role="img"></canvas>
+    <p class="receipt-note">서비스 이름과 금액만 들어가요. 이미지는 이 컴퓨터에 저장만 해요.</p>
+    <div class="actions sheet-foot">
+      <label class="switch"><input type="checkbox" id="receipt-hide"> 금액 가리기</label>
+      <button type="button" class="btn" id="receipt-save">이미지 저장</button>
+    </div>
+  </dialog>
+
   <dialog id="card-detail" class="sheet" aria-labelledby="card-detail-title">
     <div class="sheet-head"><h2 id="card-detail-title">카드</h2><button type="button" class="link" id="card-detail-close" aria-label="닫기">✕</button></div>
     <p class="card-detail-total" id="card-detail-total"></p>
@@ -655,6 +690,8 @@
   <script src="lib/history.js"></script>
   <script src="lib/filters.js"></script>
   <script src="lib/forecast.js"></script>
+  <script src="lib/ai-spend.js"></script>
+  <script src="lib/spikes.js"></script>
   <script src="lib/settings.js"></script>
   <script src="lib/backup.js"></script>
   <script src="lib/sync.js"></script>
@@ -681,6 +718,7 @@
   <script src="payments-view.js"></script>
   <script src="home-hero.js"></script>
   <script src="home-spend.js"></script>
+  <script src="ai-spend-page.js"></script>
   <script src="home-page.js"></script>
   <script src="cloud-ui.js"></script>
   <script src="quick-add.js"></script>

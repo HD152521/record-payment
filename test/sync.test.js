@@ -185,6 +185,12 @@ test('설정: 새 기기는 클라우드 설정을 받고, 첫 실행 안내 상
   await two.sync.enable();
   assert.equal((await two.settings()).budgetKRW, 50000);
   assert.equal((await two.settings()).onboarding.dismissed, false);
+  // 이 기기에서만 끈 것(동기화하지 않는 설정)은 받아 온 설정에 덮여 다시 켜지지 않는다
+  await two.local.set({ settings: { ...(await two.settings()), spikeAlerts: false, visitOffers: false } });
+  await one.local.set({ settings: { ...(await one.settings()), budgetKRW: 70000 } });
+  await one.sync.run();
+  await two.sync.run();
+  assert.deepEqual([(await two.settings()).budgetKRW, (await two.settings()).spikeAlerts, (await two.settings()).visitOffers], [70000, false, false]);
   assert.ok(!JSON.stringify(cloud.dump()).includes('onboarding'));
 });
 

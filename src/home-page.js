@@ -113,19 +113,28 @@
         el('button', { type: 'button', class: 'btn link', onclick: () => D().removeRecord(r) }, '아니에요')));
   }
 
+  // 지난달보다 크게 는 사용료. 알림이 막혀 있어도 여기에는 보인다.
+  const spikesOf = (ctx) => globalThis.PaymentSpikes.find(ctx.cloud.costs, ctx.now,
+    { usdKrw: ctx.usdKrw, billingKey: globalThis.PaymentCloudCosts.billingWindow(ctx.now).thisKey });
+
+  const spikeRow = (s) => todoRow('↑', 'warn', s.title, s.message,
+    el('a', { class: 'btn soft', href: '#cloud' }, '확인'));
+
   function renderTodo(ctx) {
     const items = HM.todoList(ctx.records, ctx.now, { isCovered: (r) => ctx.isCovered(r) });
     const pending = items.find((i) => i.kind === 'pending');
     const noCard = items.find((i) => i.kind === 'nocard');
-    $('todo-list').replaceChildren(...items.filter((i) => i.kind === 'trial').map(trialRow));
+    const spikes = spikesOf(ctx);
+    const count = items.length + spikes.length;
+    $('todo-list').replaceChildren(...spikes.map(spikeRow), ...items.filter((i) => i.kind === 'trial').map(trialRow));
     $('pending').hidden = !pending;
     $('pending-count').textContent = pending ? String(pending.records.length) : '0';
     $('pending-list').replaceChildren(...(pending ? pending.records.map(pendingRow) : []));
     $('todo-more').replaceChildren(...(noCard ? [todoRow('▭', 'mut', `카드 안 정한 기록 ${noCard.count}개`, '카드를 정하면 카드별 합계에 들어가요',
       el('button', { type: 'button', class: 'btn soft', onclick: goAssignCards }, '정하기'))] : []));
-    $('todo-count').hidden = items.length === 0;
-    $('todo-count').textContent = String(items.length);
-    $('todo-empty').hidden = items.length > 0;
+    $('todo-count').hidden = count === 0;
+    $('todo-count').textContent = String(count);
+    $('todo-empty').hidden = count > 0;
     $('records-dot').hidden = !pending;
   }
 
@@ -133,7 +142,7 @@
     if (!D()) return;
     const ctx = context();
     // 한 칸이 못 그려져도 나머지 칸(특히 확인할 기록)은 그린다.
-    const sections = [['hero', globalThis.PaymentHomeHero.render], ['upcoming', renderUpcoming], ['todo', renderTodo], ['spend', globalThis.PaymentHomeSpend.render]];
+    const sections = [['hero', globalThis.PaymentHomeHero.render], ['upcoming', renderUpcoming], ['todo', renderTodo], ['spend', globalThis.PaymentHomeSpend.render], ['ai', globalThis.PaymentAiSpendPage.render]];
     for (const [name, draw] of sections) {
       try {
         draw(ctx);

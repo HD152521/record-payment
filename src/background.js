@@ -5,7 +5,7 @@ importScripts(
   'lib/cloud/config.js', 'lib/cloud/costs.js', 'lib/cloud/sigv4.js',
   'lib/cloud/aws.js', 'lib/cloud/azure.js', 'lib/cloud/openai.js',
   'lib/cloud/cloudflare.js', 'lib/cloud/github.js', 'lib/cloud/vercel.js', 'lib/cloud/service.js',
-  'lib/cloud/autofetch.js', 'lib/cloud/autofetch-watch.js', 'reminder-service.js', 'sync-service.js',
+  'lib/cloud/autofetch.js', 'lib/cloud/autofetch-watch.js', 'lib/spikes.js', 'reminder-service.js', 'spike-service.js', 'sync-service.js',
 );
 
 const { pgFromHost, isPaymentIntermediary, hostOf } = PaymentTracker;
@@ -364,6 +364,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 PaymentCloudService.install();
 PaymentReminderService.install();
+PaymentSpikeService.install();
 syncService.install();
 PaymentAutofetchWatch.install();
 
