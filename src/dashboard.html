@@ -20,13 +20,15 @@
     <nav class="tabs" id="tabs" aria-label="화면">
       <a href="#home" data-page="home">이번 달</a>
       <a href="#trends" data-page="trends">달마다</a>
-      <a href="#records" data-page="records">기록<span class="tab-dot" id="records-dot" hidden><span class="sr-only">확인할 기록 있음</span></span></a>
-      <a href="#cloud" data-page="cloud">서버·API</a>
+      <a href="#records" data-page="records">내역<span class="tab-dot" id="records-dot" hidden><span class="sr-only">확인할 기록 있음</span></span></a>
       <a href="#cards" data-page="cards">카드</a>
-      <a href="#settings" data-page="settings">설정</a>
-      <a href="#help" data-page="help">사용법</a>
+      <a href="#cloud" data-page="cloud">서버·API</a>
     </nav>
     <label class="global-search"><span class="sr-only">서비스·카드 찾기</span><input type="search" id="global-search" placeholder="서비스·카드 찾기" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+    <nav class="tool-tabs" id="tool-tabs" aria-label="도움말과 설정">
+      <a href="#help" data-page="help" aria-label="사용법" title="사용법"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/></svg></a>
+      <a href="#settings" data-page="settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></a>
+    </nav>
     <button type="button" class="btn" id="add-btn">＋ 추가</button>
   </header>
 
@@ -187,7 +189,7 @@
   <section class="page" id="page-records" data-page="records" aria-labelledby="ledger-h" hidden>
     <div class="page-head">
       <div>
-        <h1 id="ledger-h">전체 기록<span class="count" id="ledger-count"></span></h1>
+        <h1 id="ledger-h">내역<span class="count" id="ledger-count"></span></h1>
         <p class="muted page-sub">결제하거나 카드를 등록하면 여기에 쌓여요.</p>
       </div>
       <div class="toolbar">
@@ -201,13 +203,13 @@
           <button type="button" data-filter="all">전체</button>
           <button type="button" data-filter="subscription">구독</button>
           <button type="button" data-filter="one_time">일회성</button>
-          <button type="button" data-filter="card_registered">결제수단 등록</button>
-          <button type="button" data-filter="unknown">미확인</button>
+          <button type="button" data-filter="card_registered">카드 등록만</button>
+          <button type="button" data-filter="unknown">종류 모름</button>
         </div>
       </div>
       <div class="viewbar">
         <div class="filters" id="ledger-view" role="group" aria-label="보기 방식">
-          <button type="button" data-view="records" aria-pressed="true">기록</button>
+          <button type="button" data-view="records" aria-pressed="true">구독·결제 목록</button>
           <button type="button" data-view="payments" aria-pressed="false">결제 내역</button>
         </div>
         <div class="filters" id="payments-group" role="group" aria-label="묶는 기준" hidden>
@@ -218,11 +220,11 @@
           <button type="button" data-group="none" aria-pressed="false">묶지 않음</button>
         </div>
       </div>
-      <p class="summary-line" id="ledger-summary" role="status"></p>
+      <div class="summary-line" id="ledger-summary" role="status"></div>
       <div class="table-wrap" id="records-table">
         <table>
           <thead>
-            <tr><th>사이트</th><th>유형</th><th class="num">금액</th><th>카드 · 결제대행</th><th>첫 결제일</th><th><span class="sr-only">수정</span></th></tr>
+            <tr><th>사이트</th><th>유형</th><th class="num">금액</th><th>카드 · 결제대행</th><th>결제일</th><th><span class="sr-only">수정</span></th></tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
@@ -443,7 +445,7 @@
         </fieldset>
       </div>
       <fieldset class="field"><legend>유형</legend>
-        <div class="segmented"><label><input type="radio" name="kind" value="subscription"><span>구독</span></label><label><input type="radio" name="kind" value="one_time"><span>일회성</span></label><label><input type="radio" name="kind" value="card_registered"><span>결제수단 등록</span></label><label><input type="radio" name="kind" value="unknown"><span>미확인</span></label></div>
+        <div class="segmented"><label><input type="radio" name="kind" value="subscription"><span>구독</span></label><label><input type="radio" name="kind" value="one_time"><span>일회성</span></label><label><input type="radio" name="kind" value="card_registered"><span>카드 등록만</span></label><label><input type="radio" name="kind" value="unknown"><span>종류 모름</span></label></div>
       </fieldset>
       <fieldset class="field" id="cycle-row"><legend>주기</legend>
         <div class="segmented"><label><input type="radio" name="cycle" value="monthly"><span>매월</span></label><label><input type="radio" name="cycle" value="yearly"><span>매년</span></label><label><input type="radio" name="cycle" value="weekly"><span>매주</span></label><label><input type="radio" name="cycle" value=""><span>없음</span></label></div>

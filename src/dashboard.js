@@ -77,7 +77,16 @@
   }
 
   const pendingBadge = (r) => el('button', { type: 'button', class: 'badge pending is-link', title: '맞는지 확인하거나 고쳐요', onclick: () => openEditor(r) }, '확인 대기');
-  const coveredBadge = () => el('a', { class: 'badge covered is-link', href: '#cloud', title: '사용료 연결 값에 이미 들어 있어 합계에서 뺐어요. 눌러서 서버·API 연결 보기' }, '연결 값에 포함');
+  const coveredBadge = () => el('a', { class: 'badge covered is-link', href: '#cloud', title: '사용료 연결 값에 이미 들어 있어 합계에서 뺐어요. 눌러서 서버·API 연결 보기' }, '사용료에 포함');
+
+  // 구독은 다음에 나갈 날, 그 밖의 기록은 결제한 날. 해지한 것은 더 나갈 날이 없다.
+  function dateCell(r) {
+    if (r.status === 'canceled') return ['—'];
+    const next = L.nextChargeDate(r);
+    if (!next) return [formatDate(r.startedAt)];
+    const days = L.daysUntil(next, Date.now());
+    return [formatDate(next.getTime()), el('small', {}, days === 0 ? '오늘' : `${days}일 뒤`)];
+  }
 
   function renderRow(r) {
     const isPending = !L.isConfirmed(r);
@@ -97,7 +106,7 @@
       el('td', { class: 'kind' }, kindBadge(r), ...flags),
       el('td', { class: 'num' }, amountText(r)),
       el('td', { class: 'muted card' }, ...cardCell(r)),
-      el('td', { class: 'muted date' }, formatDate(r.startedAt)),
+      el('td', { class: 'muted date' }, ...dateCell(r)),
       el('td', { class: 'edit' }, el('button', { type: 'button', class: 'link', 'data-id': r.id, 'aria-label': `${r.site} 수정`, onclick: () => openEditor(r) }, '수정')));
   }
 
@@ -112,7 +121,7 @@
     for (const btn of $('filters').querySelectorAll('button')) {
       btn.setAttribute('aria-pressed', String(btn.dataset.filter === f.kind));
     }
-    const visible = visibleRecords().sort((a, b) => b.createdAt - a.createdAt);
+    const visible = F.sortForList(visibleRecords());
     const keepId = focusedRowId();
     $('rows').replaceChildren(...visible.map(renderRow));
     restoreRowFocus(keepId);
@@ -127,7 +136,7 @@
     $('empty-title').textContent = isNoData ? '아직 기록이 없어요' : '조건에 맞는 기록이 없어요';
     $('empty-why').textContent = isNoData
       ? '크롬에서 결제하거나 카드를 등록하면 여기에 자동으로 쌓여요. 이미 쓰는 구독은 직접 담을 수도 있어요.'
-      : '유형 필터나 검색어를 바꿔 보세요. 전체를 누르면 모든 기록이 보여요.';
+      : '검색어를 바꾸거나 「조건 지우기」를 눌러 보세요.';
     $('empty-actions').hidden = !isNoData;
   }
 

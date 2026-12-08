@@ -13,7 +13,6 @@
   const VIEWS = ['records', 'payments'];
   const GROUPS = ['day', 'month', 'card', 'category', 'none'];
   const FILTER_PAGES = ['records', 'trends'];
-  const KIND_LABELS = { all: '전체 유형', subscription: '구독', one_time: '일회성', card_registered: '결제수단 등록', unknown: '미확인' };
   const PERIODS = [['all', '전체'], ['this', '이번 달'], ['last', '지난달'], ['last3', '최근 3개월']];
 
   let state = { filter: { ...F.EMPTY }, view: 'records', group: 'day' };
@@ -82,8 +81,9 @@
   function build(host) {
     const isRecords = host.dataset.filterbar === 'records';
     const kindBox = host.querySelector('#filters'); // 기록 화면의 유형 칩은 html에 있다
-    const refs = { card: chipBox('카드'), category: chipBox('분류'), customOpen: false };
+    const refs = { card: chipBox('카드'), category: chipBox('분류'), customOpen: false, panelOpen: false };
     const nodes = [];
+    const top = [];
     if (isRecords) {
       refs.periods = el('div', { class: 'fchips', role: 'group', 'aria-label': '기간' },
         ...PERIODS.map(([key, label]) => el('button', { type: 'button', class: 'fchip', 'data-period': key, 'aria-pressed': 'false' }, label)),
@@ -91,20 +91,31 @@
       refs.from = el('input', { type: 'date', 'aria-label': '시작 날짜' });
       refs.to = el('input', { type: 'date', 'aria-label': '끝 날짜' });
       refs.range = el('div', { class: 'fb-range', hidden: true }, refs.from, el('span', { 'aria-hidden': 'true' }, '~'), refs.to);
-      nodes.push(...row('기간', refs.periods, refs.range));
+      top.push(refs.periods);
     }
     nodes.push(...row('카드', refs.card), ...row('분류', refs.category));
     if (isRecords && kindBox) nodes.push(...row('유형', kindBox));
     if (!isRecords) {
       refs.kind = chipBox('유형');
       // 유형 '전체'(all)는 첫 칸 "전체"(값 '')가 맡는다. 'all'을 값으로 넘기면 목록에 없는 값이라 "all" 칸이 덧붙는다.
-      fillChips(refs.kind, F.KINDS.filter((k) => k !== 'all').map((k) => ({ value: k, label: KIND_LABELS[k] })), '');
+      fillChips(refs.kind, F.KINDS.filter((k) => k !== 'all').map((k) => ({ value: k, label: L.KIND_LABEL[k] })), '');
       nodes.push(...row('유형', refs.kind));
     }
     refs.clear = el('button', { type: 'button', class: 'btn link fb-clear', hidden: true }, '조건 지우기');
-    nodes.push(el('span'), refs.clear);
-    host.replaceChildren(...nodes);
+    // 자주 안 바꾸는 조건(카드·분류·유형)은 접어 두고, 걸어 둔 것만 윗줄에 알약으로 남긴다
+    refs.toggle = el('button', { type: 'button', class: 'fchip fb-toggle', 'aria-expanded': 'false' }, '필터');
+    refs.tags = el('div', { class: 'fb-tags' });
+    refs.panel = el('div', { class: 'fb-panel', hidden: true }, ...nodes);
+    host.replaceChildren(...[el('div', { class: 'fb-top' }, ...top, refs.toggle, refs.tags, refs.clear), refs.range, refs.panel].filter(Boolean));
     host.classList.add('filterbar');
+
+    refs.toggle.addEventListener('click', () => { refs.panelOpen = !refs.panelOpen; refresh(); });
+    refs.tags.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-key]');
+      if (!btn) return;
+      set({ [btn.dataset.key]: btn.dataset.key === 'kind' ? 'all' : '' });
+      refs.toggle.focus();
+    });
 
     const pick = (key) => (event) => {
       const btn = event.target.closest('button[data-value]');
@@ -153,7 +164,29 @@
         }
       }
       refs.clear.hidden = !F.isActive(f);
+      showApplied(refs, applied(f, cards, cats));
     }
+  }
+
+  /** 접어 둔 조건 가운데 걸린 것: [{ key, text }] */
+  function applied(f, cards, cats) {
+    const labelOf = (list, value) => (list.find((o) => o.value === value) || { label: value }).label;
+    return [
+      f.card && { key: 'card', text: labelOf(cards, f.card) },
+      f.category && { key: 'category', text: labelOf(cats, f.category) },
+      f.kind !== 'all' && { key: 'kind', text: L.KIND_LABEL[f.kind] },
+    ].filter(Boolean);
+  }
+
+  function showApplied(refs, list) {
+    const signature = JSON.stringify(list);
+    refs.toggle.textContent = list.length ? `필터 ${list.length}` : '필터';
+    refs.toggle.setAttribute('aria-expanded', String(refs.panelOpen));
+    refs.panel.hidden = !refs.panelOpen;
+    if (refs.tags.dataset.signature === signature) return;
+    refs.tags.replaceChildren(...list.map((t) => el('button', { type: 'button', class: 'ftag', 'data-key': t.key, 'aria-label': `${t.text} 조건 빼기` },
+      t.text, el('span', { 'aria-hidden': 'true' }, '✕'))));
+    refs.tags.dataset.signature = signature;
   }
 
   function set(patch) {

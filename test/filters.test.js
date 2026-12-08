@@ -126,3 +126,17 @@ test('걸러진 조건이 있는지 알려 준다', () => {
   assert.equal(F.isActive(filter({ card: '1111' })), true);
   assert.equal(F.isActive(filter({ kind: 'one_time' })), true);
 });
+
+test('목록 순서: 확인할 것 → 다음 결제가 가까운 구독 → 그 밖(최신순) → 해지', () => {
+  const list = [
+    rec({ site: 'canceled', status: 'canceled' }),
+    rec({ site: 'once-old', kind: 'one_time', cycle: null, startedAt: day(9, 1) }),
+    rec({ site: 'later', startedAt: day(9, 28) }),
+    rec({ site: 'once-new', kind: 'one_time', cycle: null, startedAt: day(11, 1) }),
+    rec({ site: 'soon', startedAt: day(9, 15) }),
+    rec({ site: 'check', review: 'pending' }),
+  ];
+  const before = list.map((r) => r.site);
+  assert.deepEqual(F.sortForList(list, NOW).map((r) => r.site), ['check', 'soon', 'later', 'once-new', 'once-old', 'canceled']);
+  assert.deepEqual(list.map((r) => r.site), before); // 원본은 그대로
+});

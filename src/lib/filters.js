@@ -147,7 +147,26 @@
     };
   }
 
-  const api = { EMPTY, NO_CARD, KINDS, parseDay, rangeOf, monthBounds, presets, isActive, matches, payments, recordsIn, totals, group, toQuery, fromQuery, monthKeyOf };
+  // 목록에서 궁금한 순서: 확인할 것, 곧 나갈 구독, 지난 기록, 해지한 것
+  const listRank = (r, next) => {
+    if (r.status === 'canceled') return 3;
+    if (!L.isConfirmed(r)) return 0;
+    return next ? 1 : 2;
+  };
+
+  /** 기록 목록의 표시 순서. 원본 배열은 바꾸지 않는다. */
+  function sortForList(records, now = Date.now()) {
+    return records
+      .map((record) => {
+        const next = L.nextChargeDate(record, now);
+        const rank = listRank(record, next);
+        return { record, rank, key: rank === 1 ? next.getTime() : -(record.startedAt || record.createdAt || 0) };
+      })
+      .sort((a, b) => a.rank - b.rank || a.key - b.key)
+      .map((x) => x.record);
+  }
+
+  const api = { sortForList, EMPTY, NO_CARD, KINDS, parseDay, rangeOf, monthBounds, presets, isActive, matches, payments, recordsIn, totals, group, toQuery, fromQuery, monthKeyOf };
   root.PaymentFilters = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

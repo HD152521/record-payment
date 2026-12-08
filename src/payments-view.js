@@ -12,7 +12,6 @@
   const $ = (id) => document.getElementById(id);
 
   const PAGE_SIZE = 200; // 결제 내역이 아주 길 때 한 번에 그리는 줄 수
-  const KIND_LABELS = { subscription: '구독', one_time: '일회성', card_registered: '결제수단 등록', unknown: '미확인' };
   let shown = PAGE_SIZE;
   let lastSignature = '';
 
@@ -29,7 +28,7 @@
     const range = f.from || f.to ? `${f.from ? dayText(f.from) : '처음'} ~ ${f.to ? dayText(f.to) : '이번 달 끝'}` : '';
     const card = f.card ? (f.card === F.NO_CARD ? '카드 안 정함' : cardLabelOf(f.card)) : '';
     const category = f.category ? (H.CATEGORY_LABELS[f.category] || f.category) : '';
-    const kind = f.kind !== 'all' ? KIND_LABELS[f.kind] : '';
+    const kind = f.kind !== 'all' ? L.KIND_LABEL[f.kind] : '';
     const q = f.q ? `"${f.q}"` : '';
     return [range, card, category, kind, q].filter(Boolean).join(' · ');
   }
@@ -50,7 +49,7 @@
     return D().joinMoney(t.krw, t.unconverted);
   }
 
-  function paymentRow(e, withDate) {
+  function paymentRow(e, by) {
     const r = e.record;
     const upcoming = e.ts > Date.now();
     const pending = !L.isConfirmed(r);
@@ -63,27 +62,49 @@
       recordAvatar(r),
       el('button', { type: 'button', class: 'pay-name', 'aria-label': `${r.site} 수정`, onclick: () => D().openEditor(r) },
         serviceName(r.site), r.note && el('small', {}, r.note)),
-      el('span', { class: 'pay-meta muted' }, withDate && `${monthDay(e.ts)} · `, ...D().cardCell(r)),
+      // 묶음 머리줄이 이미 말한 것(날짜·카드)은 줄마다 되풀이하지 않는다
+      el('span', { class: 'pay-meta muted' }, ...metaOf(e, by)),
       el('span', { class: 'pay-flags' }, ...flags),
       el('b', { class: 'num pay-amount' }, e.amount == null ? '—' : L.formatMoney(e.amount, e.currency)));
   }
 
+  function metaOf(e, by) {
+    const date = by !== 'day' && monthDay(e.ts);
+    const r = e.record;
+    // 카드별 묶음에서는 카드 이름만 빼고, 결제대행과 「카드 정하기」는 남긴다
+    if (by === 'card' && r.card && r.card.last4) return [date, r.pg && ` · ${r.pg}`];
+    return [date && `${date} · `, ...D().cardCell(r)];
+  }
+
   function groupBlock(g, by, budget) {
-    const rows = g.events.slice(0, budget.left).map((e) => paymentRow(e, by !== 'day'));
+    const rows = g.events.slice(0, budget.left).map((e) => paymentRow(e, by));
     budget.left -= rows.length;
     const head = by === 'none' ? null : el('header', { class: 'pay-head' },
       el('h3', {}, g.label), el('span', { class: 'muted' }, `${g.count}건`), el('b', { class: 'num' }, moneyOf(g)));
     return rows.length ? el('section', { class: 'pay-group' }, head, el('ul', { class: 'pay-list' }, ...rows)) : null;
   }
 
-  function summaryText(view, f, events, list) {
-    const where = describe(f);
-    if (view === 'records') return `${where ? `${where} · ` : ''}기록 ${list.length}개`;
-    const t = F.totals(events, D().getCloud().meta.usdKrw);
+  /** 결제 내역 머리: 낸 돈(과 낼 돈)을 큰 숫자로, 나머지는 아래 작은 줄로 */
+  function paymentSummary(f, events) {
+    const rate = D().getCloud().meta.usdKrw;
+    const now = Date.now();
+    const sumOf = (list) => moneyOf(F.totals(list, rate));
+    const due = events.filter((e) => e.ts > now);
+    const stats = [['낸 돈', events.filter((e) => e.ts <= now)]];
+    if (due.some((e) => e.counted)) stats.push(['낼 돈', due], ['합계', events]);
+    const t = F.totals(events, rate);
     const skipped = t.count - t.countedCount;
-    const hasUpcoming = events.some((e) => e.counted && e.ts > Date.now());
-    return [where, `결제 ${t.count}건`, `합계 ${moneyOf(t)}${hasUpcoming ? ' (예정 포함)' : ''}`,
-      skipped && `확인 대기·연결 값에 포함 ${skipped}건은 합계에서 뺐어요`].filter(Boolean).join(' · ');
+    const note = [describe(f), `결제 ${t.count}건`, skipped && `확인 대기·사용료에 포함 ${skipped}건은 뺐어요`].filter(Boolean).join(' · ');
+    return [
+      el('div', { class: 'paysum' }, ...stats.map(([label, list]) => el('div', {}, el('span', {}, label), el('b', { class: 'num' }, sumOf(list))))),
+      el('div', {}, note),
+    ];
+  }
+
+  function summaryNodes(view, f, events, list) {
+    if (view === 'payments') return paymentSummary(f, events);
+    const where = describe(f);
+    return [`${where ? `${where} · ` : ''}${list.length}개`];
   }
 
   function render() {
@@ -100,7 +121,7 @@
 
     const list = D().visibleRecords();
     const events = view === 'payments' ? F.payments(list, { ...f, kind: 'all', card: '', category: '', q: '' }, o) : [];
-    $('ledger-summary').textContent = summaryText(view, f, events, list);
+    $('ledger-summary').replaceChildren(...summaryNodes(view, f, events, list));
     if (view !== 'payments') return;
 
     const signature = JSON.stringify([f, by]);
