@@ -26,6 +26,7 @@
     const budget = $('budget-form').elements.budget;
     if (document.activeElement !== budget) budget.value = ST.formatBudgetInput(settings.budgetKRW);
     $('visit-form').elements.enabled.checked = settings.visitOffers;
+    $('spike-form').elements.enabled.checked = settings.spikeAlerts;
     $('remind-form').elements.enabled.checked = settings.remind.enabled;
     $('remind-form').elements.daysBefore.value = String(settings.remind.daysBefore);
   }
@@ -49,6 +50,13 @@
     const caret = ST.budgetCaret(formatted, ST.budgetDigits(before).length);
     input.value = formatted;
     input.setSelectionRange(caret, caret);
+  }
+
+  async function saveSpike() {
+    const enabled = $('spike-form').elements.enabled.checked;
+    const current = await ST.loadSettings();
+    await ST.saveSettings({ ...current, spikeAlerts: enabled });
+    say(enabled ? '사용료 급증 알림을 켰어요.' : '사용료 급증 알림을 껐어요.');
   }
 
   async function saveVisit() {
@@ -132,6 +140,8 @@
   $('budget-form').elements.budget.addEventListener('input', formatBudgetWhileTyping);
   $('visit-form').addEventListener('change', () => saveVisit().catch(fail));
   $('visit-form').addEventListener('submit', (e) => e.preventDefault());
+  $('spike-form').addEventListener('change', () => saveSpike().catch(fail));
+  $('spike-form').addEventListener('submit', (e) => e.preventDefault());
   $('remind-form').addEventListener('change', () => saveRemind().catch(fail));
   $('remind-form').addEventListener('submit', (e) => e.preventDefault());
   $('remind-test').addEventListener('click', () => send({ type: 'reminders:test' })

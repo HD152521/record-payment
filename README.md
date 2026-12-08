@@ -181,6 +181,7 @@ npm test                 # 판별·장부 로직 단위 테스트
 CHROMIUM_PATH=<chromium 경로> node e2e/extension.e2e.mjs   # 실제 Chromium에 올려 결제 흐름 3개 검증
 CHROMIUM_PATH=<chromium 경로> node e2e/cloud.e2e.mjs       # 클라우드 연결·갱신 실패·Origin 규칙 검증 (API는 가짜 응답)
 CHROMIUM_PATH=<chromium 경로> node e2e/providers.e2e.mjs   # Cloudflare·GitHub·Vercel 연결, 6개 서비스 안내서·바로가기
+CHROMIUM_PATH=<chromium 경로> node e2e/ai.e2e.mjs          # AI에 쓰는 돈, 영수증, 사용료 급증 알림
 CHROMIUM_PATH=<chromium 경로> node e2e/autofetch.e2e.mjs   # 토큰 자동 받기 5개 서비스 (가짜 완료 화면)
 CHROMIUM_PATH=<chromium 경로> node e2e/wizard.e2e.mjs      # GitHub 로그인(device flow)·AWS 빠른 생성 (설정값을 채운 경우)
 CHROMIUM_PATH=<chromium 경로> node e2e/pages.e2e.mjs       # 화면 나누기·달마다 그래프·예산·알림 설정·백업/복원·검색

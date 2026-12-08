@@ -234,7 +234,7 @@
   .bento > .budget[data-level="none"],
   .bento > .todo:has(> #todo-empty:not([hidden])) { grid-column: span 12; }
   .bento:has(> .budget[data-level="none"]):has(> .todo > #todo-empty:not([hidden])) > :is(.budget, .todo) { grid-column: span 6; }
-  .bento:has(> .budget[data-level="none"]):has(> .todo > #todo-empty:not([hidden])) > :is(.up, .cats, .cardsum) { order: 1; }
+  .bento:has(> .budget[data-level="none"]):has(> .todo > #todo-empty:not([hidden])) > :is(.up, .ai-tile, .cats, .cardsum) { order: 1; }
 }
 
 /* ── 다크: 짙은 칸은 바탕보다 더 어둡게, 선으로 띄운다 ────────── */

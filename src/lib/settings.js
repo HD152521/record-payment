@@ -13,6 +13,7 @@
     onboarding: Object.freeze({ started: false, dismissed: false }),
     trendView: 'all',
     visitOffers: true,
+    spikeAlerts: true,
   });
 
   function normalizeSettings(input) {
@@ -30,6 +31,7 @@
       onboarding: { started: onboarding.started === true, dismissed: onboarding.dismissed === true },
       trendView: TREND_VIEWS.includes(s.trendView) ? s.trendView : DEFAULT_SETTINGS.trendView,
       visitOffers: s.visitOffers !== false,
+      spikeAlerts: s.spikeAlerts !== false,
     };
   }
 

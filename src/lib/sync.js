@@ -170,9 +170,9 @@
     }
     const settingsStep = plan.find((p) => p.key === SETTINGS_KEY && p.action === 'pull');
     if (settingsStep) {
-      // 첫 실행 안내 상태는 기기마다 따로다.
-      const onboarding = ST.normalizeSettings(stored.settings).onboarding;
-      patch.settings = ST.normalizeSettings({ ...settingsStep.incoming, onboarding });
+      // 동기화하지 않는 설정(방문 안내·급증 알림·첫 실행 안내 상태)은 이 기기 값을 지킨다.
+      const mine = ST.normalizeSettings(stored.settings);
+      patch.settings = ST.normalizeSettings({ ...mine, ...settingsStep.incoming, onboarding: mine.onboarding });
     }
     return patch;
   }
