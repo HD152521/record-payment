@@ -5,7 +5,7 @@ body { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 64px
 .topbar {
   position: sticky; top: 0; z-index: 5;
   display: flex; align-items: center; gap: 22px; min-height: 58px;
-  margin: 0 calc(50% - 50vw); padding: 10px calc(50vw - 50%);
+  padding: 10px 0;
   background: color-mix(in srgb, var(--paper) 86%, transparent);
   backdrop-filter: saturate(1.6) blur(14px);
 }
@@ -26,11 +26,13 @@ body { max-width: 1480px; margin: 0 auto; padding: 0 clamp(16px, 3vw, 40px) 64px
 .tabs[data-more="after"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
 .tab-dot { position: absolute; top: 3px; right: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); }
 .tab-dot[hidden] { display: none; }
+.nav-ico { display: none; }
 .tool-tabs { display: flex; gap: 2px; }
-.tool-tabs a { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-faint); }
+.tool-tabs a { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: var(--ink-faint); font-size: 14px; font-weight: 600; text-decoration: none; }
+.tool-tabs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .tool-tabs a:hover { color: var(--ink); background: var(--paper-sunk); }
 .tool-tabs a[aria-current="page"] { color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, var(--paper)); }
-.tool-tabs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+.tool-tabs svg, .nav-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
 .global-search { position: relative; margin-left: auto; flex: 0 1 220px; min-width: 140px; }
 .global-search input {
   width: 100%; height: 32px; padding: 0 30px 0 28px; font: inherit; font-size: 12px; color: var(--ink);
@@ -231,16 +233,48 @@ td.edit .link:hover { background: var(--paper-sunk); color: var(--ink); }
 .wipe-list b { font-variant-numeric: tabular-nums; }
 #wipe-dialog h2 { color: var(--danger); }
 
+/* ── 넓은 화면: 왼쪽 세로 메뉴 ─────────────────────── */
+@media (min-width: 1160px) {
+  body { padding-left: 232px; }
+  .appbar { display: contents; }
+  .side {
+    position: fixed; top: 0; bottom: 0; left: max(0px, calc(50% - 740px)); z-index: 6; width: 208px; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 18px; padding: 18px 12px; overflow-y: auto; border-right: 1px solid var(--rule);
+  }
+  .side .site-brand { padding: 0 10px; font-size: 15px; }
+  .side .tabs { flex: none; flex-direction: column; gap: 2px; padding: 0; background: none; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+  .side .tool-tabs { flex-direction: column; margin-top: auto; }
+  .side .tabs a, .side .tool-tabs a { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: auto; height: auto; padding: 9px 10px; border-radius: 8px; font-size: 14px; }
+  .side .tabs a:hover, .side .tool-tabs a:hover { background: var(--paper-sunk); color: var(--ink); }
+  .side .tabs a[aria-current="page"], .side .tool-tabs a[aria-current="page"] { background: var(--paper-raised); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+  .side .tabs a[aria-current="page"] .nav-ico, .side .tool-tabs a[aria-current="page"] svg { color: var(--accent); }
+  .side .nav-ico { display: block; flex: none; }
+  .side .tool-tabs span { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .side .tab-dot { position: static; margin-left: auto; }
+  .topbar .global-search { margin-left: 0; flex: 0 1 320px; }
+  .topbar .btn { margin-left: auto; }
+}
+
 /* ── 좁은 화면 ─────────────────────────────────────── */
+@media (max-width: 1159px) {
+  /* 위 막대 하나: 로고 · 찾기 · 사용법·설정 · 추가 */
+  .side, .topbar { display: contents; }
+  .appbar {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 22px; min-height: 58px;
+    margin: 0 calc(50% - 50vw); padding: 10px calc(50vw - 50%);
+    background: color-mix(in srgb, var(--paper) 86%, transparent); backdrop-filter: saturate(1.6) blur(14px);
+  }
+  .global-search, .tool-tabs, .appbar .btn { order: 1; }
+}
 @media (max-width: 960px) {
-  .topbar { flex-wrap: wrap; gap: 8px 12px; }
-  .topbar .tabs { order: 3; flex-basis: 100%; }
+  .appbar { flex-wrap: wrap; gap: 8px 12px; }
+  .appbar .tabs { order: 3; flex-basis: 100%; }
   .global-search { flex: 1 1 160px; }
 }
 @media (max-width: 640px) {
   body { padding: 0 16px 56px; }
   .global-search { display: none; }
-  .topbar .btn { margin-left: auto; }
+  .tool-tabs { margin-left: auto; }
   /* 좁은 폭: 가로 스크롤 대신 줄바꿈해 모든 탭이 한눈에 보이게 한다 */
   .tabs { width: 100%; flex-wrap: wrap; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
   .tabs a { flex: 1 1 auto; padding: 6px 8px; text-align: center; }

@@ -16,21 +16,26 @@
   <link rel="stylesheet" href="empty.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="site-brand" href="#home"><svg class="brand-mark" viewBox="172 172 680 680" aria-hidden="true" focusable="false"><path d="M275 172V852H198a26 26 0 0 1-26-26V198a26 26 0 0 1 26-26Z" fill="currentColor"/><path class="brand-mark-accent" d="M572 172H708L172 708V572Z"/><path d="M306 574L377 503L726 852H584Z" fill="currentColor"/><path class="brand-mark-accent" d="M573 459H826a26 26 0 0 1 26 26V826a26 26 0 0 1-26 26H726L622 748H748V563H573Z"/></svg>결제 기록장</a>
-    <nav class="tabs" id="tabs" aria-label="화면">
-      <a href="#home" data-page="home">이번 달</a>
-      <a href="#trends" data-page="trends">달마다</a>
-      <a href="#records" data-page="records">내역<span class="tab-dot" id="records-dot" hidden><span class="sr-only">확인할 기록 있음</span></span></a>
-      <a href="#cards" data-page="cards">카드</a>
-      <a href="#cloud" data-page="cloud">서버·API</a>
-    </nav>
-    <label class="global-search"><span class="sr-only">서비스·카드 찾기</span><input type="search" id="global-search" placeholder="서비스·카드 찾기" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
-    <nav class="tool-tabs" id="tool-tabs" aria-label="도움말과 설정">
-      <a href="#help" data-page="help" aria-label="사용법" title="사용법"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/></svg></a>
-      <a href="#settings" data-page="settings" aria-label="설정" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></a>
-    </nav>
-    <button type="button" class="btn" id="add-btn">＋ 추가</button>
+  <!-- 넓은 화면에서는 .side가 왼쪽 세로 메뉴, .topbar가 본문 위 줄. 좁은 화면에서는 둘이 풀려(display: contents) 위 막대 하나가 된다 -->
+  <header class="appbar">
+    <div class="side">
+      <a class="site-brand" href="#home"><svg class="brand-mark" viewBox="172 172 680 680" aria-hidden="true" focusable="false"><path d="M275 172V852H198a26 26 0 0 1-26-26V198a26 26 0 0 1 26-26Z" fill="currentColor"/><path class="brand-mark-accent" d="M572 172H708L172 708V572Z"/><path d="M306 574L377 503L726 852H584Z" fill="currentColor"/><path class="brand-mark-accent" d="M573 459H826a26 26 0 0 1 26 26V826a26 26 0 0 1-26 26H726L622 748H748V563H573Z"/></svg>결제 기록장</a>
+      <nav class="tabs" id="tabs" aria-label="화면">
+        <a href="#home" data-page="home"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7"/><path d="M6 10v10h12V10"/></svg>홈</a>
+        <a href="#trends" data-page="trends"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>월별 추이</a>
+        <a href="#records" data-page="records"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg>결제 내역<span class="tab-dot" id="records-dot" hidden><span class="sr-only">확인할 기록 있음</span></span></a>
+        <a href="#cards" data-page="cards"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>내 카드</a>
+        <a href="#cloud" data-page="cloud"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.1 11.1 3.5 3.5 0 0 0 7 18Z"/></svg>API 사용료</a>
+      </nav>
+      <nav class="tool-tabs" id="tool-tabs" aria-label="도움말과 설정">
+        <a href="#help" data-page="help" title="사용법"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8"/><path d="M12 17h.01"/></svg><span>사용법</span></a>
+        <a href="#settings" data-page="settings" title="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg><span>설정</span></a>
+      </nav>
+    </div>
+    <div class="topbar">
+      <label class="global-search"><span class="sr-only">서비스·카드 찾기</span><input type="search" id="global-search" placeholder="서비스·카드 찾기" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+      <button type="button" class="btn" id="add-btn">＋ 추가</button>
+    </div>
   </header>
 
   <main id="main">
@@ -123,7 +128,7 @@
         <header class="tile-head">
           <h2 id="cats-h">어디에 쓰나</h2><small>분류별 이번 달</small>
           <span class="sp"></span>
-          <a class="btn link arrow" href="#trends" id="cats-more">달마다 보기</a>
+          <a class="btn link arrow" href="#trends" id="cats-more">월별 추이 보기</a>
         </header>
         <div class="seg" id="cat-seg" role="img"></div>
         <ul class="catgrid" id="cat-grid"></ul>
@@ -134,7 +139,7 @@
         <header class="tile-head">
           <h2 id="cardsum-h">카드별</h2><small>이번 달</small>
           <span class="sp"></span>
-          <a class="btn link arrow" href="#cards">카드 화면</a>
+          <a class="btn link arrow" href="#cards">내 카드 보기</a>
         </header>
         <ul class="cc-list" id="cardsum-list"></ul>
         <div class="tile-empty" id="cardsum-empty" hidden>
@@ -149,7 +154,7 @@
   <section class="page" id="page-trends" data-page="trends" aria-labelledby="trends-h" hidden>
     <div class="page-head">
       <div>
-        <h1 id="trends-h">달마다 나간 돈</h1>
+        <h1 id="trends-h">월별 추이</h1>
         <p class="muted page-sub" id="trend-sub"></p>
       </div>
       <div class="toolbar">
@@ -203,7 +208,7 @@
   <section class="page" id="page-records" data-page="records" aria-labelledby="ledger-h" hidden>
     <div class="page-head">
       <div>
-        <h1 id="ledger-h">내역<span class="count" id="ledger-count"></span></h1>
+        <h1 id="ledger-h">결제 내역<span class="count" id="ledger-count"></span></h1>
         <p class="muted page-sub">결제하거나 카드를 등록하면 여기에 쌓여요.</p>
       </div>
       <div class="toolbar">
@@ -224,7 +229,7 @@
       <div class="viewbar">
         <div class="filters" id="ledger-view" role="group" aria-label="보기 방식">
           <button type="button" data-view="records" aria-pressed="true">구독·결제 목록</button>
-          <button type="button" data-view="payments" aria-pressed="false">결제 내역</button>
+          <button type="button" data-view="payments" aria-pressed="false">낸 돈·낼 돈</button>
         </div>
         <div class="filters" id="payments-group" role="group" aria-label="묶는 기준" hidden>
           <button type="button" data-group="day" aria-pressed="true">날짜별</button>
@@ -259,7 +264,7 @@
   <section class="page" id="page-cloud" data-page="cloud" aria-labelledby="cloud-h" hidden>
     <div class="page-head">
       <div>
-        <h1 id="cloud-h">서버·API</h1>
+        <h1 id="cloud-h">API 사용료</h1>
         <p class="muted page-sub">연결한 서비스의 이번 달 사용료를 모아 봐요.</p>
       </div>
     </div>
@@ -422,8 +427,8 @@
       <h2>기본 3단계</h2>
       <ol>
         <li><b>담기</b> — 위의 <b>＋ 추가</b>에서 이미 쓰는 구독을 골라요. 크롬에서 새로 결제하면 자동으로 찾기도 해요.</li>
-        <li><b>확인하기</b> — 자동으로 찾은 결제는 <a class="link" href="#home">이번 달</a>의 챙길 일에서 <b>맞아요 · 고치기 · 아니에요</b> 중 하나를 눌러요. <b>맞다고 한 것만 합계에 들어가요.</b></li>
-        <li><b>보기</b> — <a class="link" href="#home">이번 달</a> 나갈 돈, <a class="link" href="#trends">달마다</a> 쓴 돈, <a class="link" href="#cards">카드</a>별 금액을 확인해요.</li>
+        <li><b>확인하기</b> — 자동으로 찾은 결제는 <a class="link" href="#home">홈</a>의 챙길 일에서 <b>맞아요 · 고치기 · 아니에요</b> 중 하나를 눌러요. <b>맞다고 한 것만 합계에 들어가요.</b></li>
+        <li><b>보기</b> — <a class="link" href="#home">홈</a>에서 나갈 돈, <a class="link" href="#trends">월별 추이</a>에서 쓴 돈, <a class="link" href="#cards">내 카드</a>에서 카드별 금액을 확인해요.</li>
       </ol>
     </div></section>
 

@@ -98,7 +98,7 @@ try {
   await dash.focus('#tabs a[data-page=cards]');
   await dash.keyboard.press('Tab');
   const last = await focusLook();
-  assert.match(last.name, /서버·API/);
+  assert.match(last.name, /API 사용료/);
   assert.ok(last.fits, '마지막 탭이 띠 안에 보인다');
   // 7-b) 클릭 없이 주소(설명 속 링크)로 옮겨 와도 지금 탭이 띠 안에 보이고, 오른쪽에 남은 탭이 있을 때만 끝이 흐리다
   const tabState = () => dash.evaluate(() => {
@@ -117,7 +117,7 @@ try {
     await dash.evaluate(() => { location.hash = 'cloud'; });
     await dash.waitForFunction(() => { const t = document.querySelector('#tabs'); const r = t.querySelector('[aria-current=page]').getBoundingClientRect(); return r.right <= t.getBoundingClientRect().right + 0.5; });
     const help = await tabState();
-    assert.ok(help.fits, `${width}px "서버·API" 탭이 띠 안에 보인다`);
+    assert.ok(help.fits, `${width}px "API 사용료" 탭이 띠 안에 보인다`);
     assert.equal(help.more, '', `${width}px 끝까지 오면 흐림이 없다`);
     assert.equal(help.pageX, false, `${width}px 페이지 가로 스크롤 없음`);
   }
